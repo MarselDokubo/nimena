@@ -2,13 +2,6 @@ import Link from "next/link";
 import { Brand } from "@/components/brand";
 import { Icon } from "@/components/icon";
 
-const workspaces = [
-  { href: "/dashboard", icon: "card", title: "Member workspace", description: "Membership, payments, documents and professional development." },
-  { href: "/secretariat", icon: "users", title: "Secretariat workspace", description: "Applications, approvals and member records." },
-  { href: "/journals", icon: "book", title: "Journals and publishing", description: "AJOMENA, JBESED and editorial services." },
-  { href: "/verify-member", icon: "shield", title: "Verify a member", description: "Check membership status and professional standing." },
-] as const;
-
 export default function PortalEntry() {
   return (
     <main className="member-entry">
@@ -22,22 +15,21 @@ export default function PortalEntry() {
       </section>
       <section className="member-entry__access" aria-labelledby="member-access">
         <div className="member-entry__inner">
-          <h2 id="member-access">Member access</h2>
-          <p className="member-entry__lead">Choose the service you would like to access.</p>
-          <nav className="member-entry__options" aria-label="Member services">
-            {workspaces.map((item) => (
-              <Link className="member-entry__card" href={item.href} key={item.href}>
-                <span className="member-entry__icon"><Icon name={item.icon} /></span>
-                <span className="member-entry__label"><strong>{item.title}</strong><small>{item.description}</small></span>
-                <Icon className="member-entry__arrow" name="arrow" />
-              </Link>
-            ))}
-          </nav>
+          <h2 id="member-access">Welcome back</h2>
+          <p className="member-entry__lead">Sign in to your NIMENA account.</p>
+          <form className="member-login" aria-describedby="login-notice">
+            <label htmlFor="member-email">Email address</label>
+            <input id="member-email" type="email" placeholder="Enter your email address" autoComplete="email" disabled />
+            <label htmlFor="member-password">Password</label>
+            <input id="member-password" type="password" placeholder="Enter your password" autoComplete="current-password" disabled />
+            <button type="button" disabled>Sign in <Icon name="arrow" /></button>
+          </form>
+          <p className="member-entry__notice" id="login-notice"><Icon name="shield" /> <span>Account access is not yet enabled. Please do not enter personal or payment information.</span></p>
           <div className="member-entry__apply">
             <span>Not yet a member?</span>
-            <Link href="/apply">Start an application <Icon name="arrow" /></Link>
+            <Link href="/apply">Explore membership application <Icon name="arrow" /></Link>
           </div>
-          <p className="member-entry__notice"><Icon name="shield" /> <span>Demonstration only. Please do not enter real personal or payment information.</span></p>
+          <div className="member-login__verify"><Link href="/verify-member">Verify a member</Link></div>
           <div className="member-entry__links">
             <a href="https://nimena.org.ng/">Main website</a>
             <a href="https://nimenajournals.com/">Research and journals</a>
@@ -76,6 +68,16 @@ export default function PortalEntry() {
         .member-entry__notice svg { width:17px; height:17px; flex:none; margin-top:1px; }
         .member-entry__links { display:flex; flex-wrap:wrap; gap:20px; margin-top:17px; font-size:.8rem; color:#294e70; }
         .member-entry__links a:hover { text-decoration:underline; }
+        .member-login { display:grid; gap:10px; }
+        .member-login label { color:#153650; font-size:.91rem; font-weight:600; }
+        .member-login input { width:100%; min-height:52px; border:1px solid #cddbe5; border-radius:5px; background:white; padding:12px 15px; color:#153650; font:inherit; font-size:.95rem; margin-bottom:10px; }
+        .member-login input:disabled { opacity:1; cursor:not-allowed; }
+        .member-login input::placeholder { color:#64778a; }
+        .member-login button { display:flex; align-items:center; justify-content:center; gap:12px; min-height:51px; background:#12395f; color:white; border:0; border-radius:5px; font-weight:600; margin-top:5px; }
+        .member-login button:disabled { opacity:.65; cursor:not-allowed; }
+        .member-login button svg { width:18px; height:18px; }
+        .member-login__verify { margin-top:22px; font-size:.9rem; color:#234e79; }
+        .member-login__verify a:hover { text-decoration:underline; }
         @media (max-width:900px) { .member-entry { grid-template-columns:1fr; } .member-entry__intro { min-height:440px; padding:32px; } .member-entry__copy { margin-top:150px; padding-bottom:0; } .member-entry__photo { background-position:center,center 38%; } .member-entry__access { padding:40px 24px 48px; } }
         @media (max-width:480px) { .member-entry__intro { min-height:390px; padding:24px; } .member-entry__copy { margin-top:130px; } .member-entry__copy h1 { font-size:2rem; margin-bottom:12px; } .member-entry__card { padding:12px; gap:11px; grid-template-columns:40px minmax(0,1fr) 17px; } .member-entry__icon { width:40px; height:40px; } .member-entry__apply { align-items:stretch; flex-direction:column; } .member-entry__apply a { width:100%; } }
         @media (prefers-reduced-motion:reduce) { .member-entry__card,.member-entry__apply a { transition:none; } }
