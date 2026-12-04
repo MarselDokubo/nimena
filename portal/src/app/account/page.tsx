@@ -37,7 +37,7 @@ export default async function AccountPage({searchParams}:{searchParams:Promise<{
  const lastSaved=draft.updated_at?new Date(draft.updated_at).toLocaleString("en-GB",{timeZone:"Africa/Lagos",dateStyle:"medium",timeStyle:"short"}):"Not saved yet";
  return <main className="nw">
    <header className="nw-header"><Brand showNse={false}/><div className="nw-header-right"><div className="nw-avatar">{(draft.full_name||account.email).slice(0,1).toUpperCase()}</div><div className="nw-identity"><strong>{draft.full_name||account.email}</strong><small>{heading}</small></div><form action={signOut}><button className="nw-secondary"><Icon name="logout"/> Sign out</button></form></div></header>
-   {applicant&&<div className="nw-hero" role="img" aria-label="Maritime engineering professionals at work"/>}
+   {applicant&&<div className="nw-hero" role="img" aria-label="Ships moored at a maritime shipyard"/>}
    <div className="nw-layout">
    <aside className="nw-nav"><div className="nw-nav-label">{heading}</div>{(applicant?nav:nav.slice(0,1)).map(item=><a key={item.id} href={"#"+item.id}><Icon name={item.icon}/>{item.label}</a>)}<div className="nw-account">{account.email}</div></aside>
    <div className="nw-main" id="overview">
