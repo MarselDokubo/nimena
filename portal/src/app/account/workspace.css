@@ -114,3 +114,6 @@
 
 /* Match the history columns to the identity columns beside the portrait. */
 @media screen and (min-width:601px){.nw .nw-application-sheet .nw-print-history{margin-left:calc(40mm + 24px);grid-template-columns:minmax(110px,1fr) minmax(0,2fr);gap:10px 18px}.nw .nw-application-sheet .nw-print-personal .nw-review-summary,.nw .nw-application-sheet .nw-print-history{width:auto;min-width:0}}
+
+/* Bold application section headings in preview and print. */
+.nw .nw-application-sheet :is(.nw-print-background,.nw-declaration,.nw-official)>h3{font-weight:700}
