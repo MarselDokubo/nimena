@@ -1,0 +1,21 @@
+import { Icon } from "@/components/icon";
+import type { IconName } from "@/components/icon";
+type Service={id:string;title:string;description:string;icon:IconName};
+const catalog:Record<string,{title:string;description:string;services:Service[]}>={
+member:{title:"Member workspace",description:"Manage your professional membership and institutional services.",services:[{id:"membership",title:"Membership record",description:"Membership number, grade and standing.",icon:"card"},{id:"renewals",title:"Renewals and dues",description:"Annual subscription and renewal information.",icon:"wallet"},{id:"certificates",title:"Certificates",description:"Official membership credentials.",icon:"file"},{id:"development",title:"Professional development",description:"Continuing professional development records.",icon:"book"}]},
+membership_officer:{title:"Secretariat workspace",description:"Membership administration and application assessment.",services:[{id:"applications",title:"Application register",description:"Submitted applications and assessment queues.",icon:"file"},{id:"members",title:"Membership register",description:"Approved membership records.",icon:"users"},{id:"correspondence",title:"Correspondence",description:"Applicant communication and correction requests.",icon:"mail"}]},
+committee_reviewer:{title:"Committee workspace",description:"Professional assessment and membership recommendations.",services:[{id:"reviews",title:"Assigned reviews",description:"Applications assigned for committee assessment.",icon:"file"},{id:"recommendations",title:"Recommendations",description:"Recorded committee recommendations.",icon:"check"}]},
+council_approver:{title:"Council workspace",description:"Institutional decisions and membership approvals.",services:[{id:"decisions",title:"Decision register",description:"Applications referred for Council consideration.",icon:"file"},{id:"approvals",title:"Approval history",description:"Recorded institutional decisions.",icon:"check"}]},
+finance_officer:{title:"Finance workspace",description:"Membership financial administration.",services:[{id:"invoices",title:"Invoices and dues",description:"Membership and application charges.",icon:"wallet"},{id:"payments",title:"Payment verification",description:"Verified payments and reconciliation.",icon:"card"},{id:"reports",title:"Financial reports",description:"Financial records and reporting.",icon:"chart"}]},
+system_admin:{title:"System administration",description:"Account governance and security oversight.",services:[{id:"accounts",title:"Account management",description:"Authorised account administration.",icon:"users"},{id:"permissions",title:"Role permissions",description:"Institutional access assignments.",icon:"shield"},{id:"audit",title:"Audit records",description:"Administrative activity history.",icon:"file"},{id:"security",title:"Security configuration",description:"Authentication and security settings.",icon:"settings"}]}
+};
+export function workspaceFor(role:string){return catalog[role]??null}
+export function RoleWorkspace({role,roles,email}:{role:string;roles:string[];email:string}){
+ const workspace=workspaceFor(role);
+ if(!workspace)return null;
+ return <>
+ <section className="nw-card nw-wide-progress"><h2>Account access</h2><p>Signed in as {email}. Your assigned permissions are verified by the server.</p><div className="nw-role-tags">{roles.map(r=><span key={r}>{r.replaceAll("_"," ")}</span>)}</div></section>
+ <div className="nw-overview-grid"><section className="nw-card nw-continue"><Icon name="shield"/><div><span className="nw-kicker">Service availability</span><h2>Controlled testing</h2><p>Operational records and transactions are unavailable until the relevant workflow, permissions and security checks are complete.</p></div></section><section className="nw-card nw-detail"><h2>Workspace information</h2><p className="nw-service-note">{workspace.description}</p></section></div>
+ <section className="nw-card"><h2>Workspace services</h2><div className="nw-service-grid">{workspace.services.map(s=><article key={s.id} id={s.id} className="nw-service"><Icon name={s.icon}/><div><h3>{s.title}</h3><p>{s.description}</p><small>Not yet available</small></div></article>)}</div></section>
+ </>;
+}
