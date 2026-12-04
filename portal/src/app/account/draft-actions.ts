@@ -40,5 +40,6 @@ export async function saveDraft(form: FormData) {
       }
     }
   } catch { /* Keep upstream errors out of the UI. */ }
-  redirect(back+(saved?"&draft=saved":"&draft=failed"));
+  const next:Record<string,string>={grade:"personal",personal:"qualifications",qualifications:"experience",experience:"documents"};
+  redirect(saved?"/account?workspace=applicant&section="+next[section]+"&draft=saved":back+"&draft=failed");
 }
