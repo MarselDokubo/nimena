@@ -55,3 +55,20 @@
 .nw{font-size:16px}.nw p,.nw-title p,.nw-nav a,.nw-nav-label,.nw-account,.nw-kicker,.nw-badge,.nw label,.nw input,.nw textarea,.nw select,.nw-primary,.nw-secondary,.nw-save,.nw-wide-progress span,.nw-progress strong,.nw-check a,.nw-check small,.nw-check em,.nw-shortcuts a,.nw-detail dl>div,.nw-detail .nw-activity-note,.nw-continue p,.nw-continue .nw-primary,.nw-continue .nw-kicker,.nw-service p,.nw-service small,.nw-role-tags span,.nw-role-switch a,.nw-identity strong,.nw-identity small,.nw-summary p,.nw-important p{font-size:16px}.nw-nav a{line-height:1.4}.nw-primary,.nw-secondary{gap:10px}.nw-shortcuts a{overflow-wrap:anywhere}.nw-identity{max-width:260px}.nw-detail dl>div{flex-wrap:wrap}.nw-detail dd{overflow-wrap:anywhere}.nw-badge{white-space:normal}.nw-policy-guidance p{line-height:1.6}@media(max-width:800px){.nw-nav a,.nw-check em{font-size:16px}.nw-shortcuts a{min-height:52px}}
 
 .nw-qualification{min-width:0;margin:20px 0;padding:20px;border:1px solid #d7e1e8;border-radius:6px;background:#f6f8fa}.nw-qualification legend{padding:0 8px;font-family:Georgia,serif;font-size:21px;color:#09264c}.nw-qualification .nw-fields{align-items:start}.nw-add-qualification,.nw-remove-qualification{font:inherit;font-size:16px;cursor:pointer;border-radius:5px;padding:10px 14px;background:#fff;color:#123451;border:1px solid #b8cad9}.nw-remove-qualification{margin-top:16px;color:#854040;border-color:#d9c5c5}.nw-add-qualification:hover{background:#eaf0f6}.nw-qualification-summary{list-style:none;padding:0;margin:0}.nw-qualification-summary li+li{border-top:1px solid #d7e1e8;padding-top:10px;margin-top:10px}@media(max-width:800px){.nw-qualification{padding:14px}}
+
+/* Shared institutional outlined fields; persistent labels stay visible for empty and filled controls. */
+.nw{--heading-font:Georgia,"Times New Roman",serif}
+.nw h1,.nw h2,.nw h3,.nw h4,.nw-nav-label,.nw-qualification legend,.nw label,.nw-review-summary dt{font-family:var(--heading-font);font-weight:400}
+.nw .nw-outlined-field{position:relative;display:block;min-width:0;margin:9px 0 0;font-weight:400;font-family:var(--heading-font);--field-surface:#fff}
+.nw-qualification .nw-outlined-field{--field-surface:#f6f8fa}
+.nw .nw-field-caption{position:absolute;top:0;left:12px;transform:translateY(-50%);z-index:1;padding:0 6px;background:var(--field-surface);color:#28465e;font-family:var(--heading-font);font-size:16px;font-weight:400;line-height:1.2;max-width:calc(100% - 24px);white-space:normal}
+.nw .nw-outlined-field>input,.nw .nw-outlined-field>select,.nw .nw-outlined-field>textarea{font-family:inherit;font-family:var(--nw-control-font,Arial,Helvetica,sans-serif);font-size:16px;font-weight:400;margin:0;padding:16px 14px 12px;min-height:56px;border:1px solid #aebfcd;border-radius:6px;background:var(--field-surface);line-height:1.5}
+.nw .nw-outlined-field>select{padding-right:28px}
+.nw .nw-outlined-field>textarea{min-height:100px;resize:vertical}
+.nw .nw-outlined-field>input[readonly],.nw .nw-outlined-field>select:disabled{background:#edf2f6;color:#526575}
+.nw .nw-outlined-field:focus-within .nw-field-caption{color:#09264c}
+.nw .nw-outlined-field>input:focus-visible,.nw .nw-outlined-field>select:focus-visible,.nw .nw-outlined-field>textarea:focus-visible{outline:2px solid #46647e;outline-offset:1px}
+.nw .nw-fields{gap:22px 18px}
+.nw-qualification>.nw-outlined-field{margin-top:24px}
+.nw .nw-account{font-size:14px;word-break:break-word}
+@media(max-width:800px){.nw .nw-fields{gap:20px}.nw .nw-field-caption{font-size:16px}.nw .nw-outlined-field>input,.nw .nw-outlined-field>select,.nw .nw-outlined-field>textarea{min-height:56px}}
