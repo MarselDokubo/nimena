@@ -1,6 +1,7 @@
 "use server";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { policyCatalog,policyCode } from "@/lib/membership-policy";
 import { authConfig,currentAccount,sessionCookie } from "@/lib/account-session";
 
 export async function saveDraft(form: FormData) {
@@ -10,7 +11,7 @@ export async function saveDraft(form: FormData) {
   const token = (await cookies()).get(sessionCookie)?.value;
   if (!config || !token) redirect("/");
   const section = form.get("section");
-  const fields: Record<string,Record<string,number>> = {personal:{full_name:150,telephone:40},qualifications:{qualification:2000},experience:{experience:4000}};
+  const fields: Record<string,Record<string,number>> = {grade:{grade_code:40,route_code:40},personal:{full_name:150,telephone:40},qualifications:{qualification:2000},experience:{experience:4000}};
   if(typeof section!=="string" || !Object.hasOwn(fields,section)) redirect("/account?draft=invalid");
   const limits=fields[section];
   const back="/account?workspace=applicant&section="+section;
@@ -19,6 +20,11 @@ export async function saveDraft(form: FormData) {
     const value = form.get(field);
     if (typeof value !== "string" || value.length > max) redirect(back+"&draft=invalid");
     data[field] = value.trim();
+  }
+  if(section==="grade"){
+    const catalog=await policyCatalog();
+    if(!catalog||!catalog.grades.some(g=>g.code===data.grade_code&&g.admission_mode==="application")||!catalog.routes.some(r=>r.grade_code===data.grade_code&&r.code===data.route_code)) redirect(back+"&draft=invalid");
+    data.policy_code=policyCode;
   }
   let saved = false;
   try {
