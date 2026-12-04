@@ -32,3 +32,25 @@ export async function removeEvidence(form:FormData){
  try{const res=await fetch(session.base+"/object/"+bucket,{method:"DELETE",headers:{...session.headers,"Content-Type":"application/json"},body:JSON.stringify({prefixes:[session.account.id+"/"+category+"/"+name]}),cache:"no-store",signal:AbortSignal.timeout(10000)});ok=res.ok;}catch{}
  redirect(back+(ok?"&document=removed":"&document=failed"));
 }
+
+export async function uploadPassport(_state:{error:string},form:FormData):Promise<{error:string}>{
+ const session=await evidenceSession();if(!session)redirect("/");
+ const file=form.get("photo");
+ if(!(file instanceof File)||!file.size||file.size>3145728||!["image/jpeg","image/png"].includes(file.type))return {error:"Choose a JPG or PNG photograph of up to 3 MB."};
+ const bytes=new Uint8Array(await file.arrayBuffer());
+ const jpg=file.type==="image/jpeg";
+ if(jpg?!(bytes[0]===255&&bytes[1]===216&&bytes[2]===255):![137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v))return {error:"The photograph does not match its file format."};
+ const existing=await (await import("@/lib/draft-evidence")).passportPhoto();
+ if(existing)return {error:"Remove the existing photograph before adding another."};
+ let ok=false;
+ try{const res=await fetch(session.base+"/object/"+bucket+"/"+session.account.id+"/passport/portrait."+(jpg?"jpg":"png"),{method:"POST",headers:{...session.headers,"Content-Type":file.type,"x-upsert":"false"},body:bytes,cache:"no-store",signal:AbortSignal.timeout(20000)});ok=res.ok;}catch{}
+ if(!ok)return {error:"Photograph upload failed. Please retry."};
+ redirect("/account?workspace=applicant&section=personal&document=photo_uploaded");
+}
+export async function removePassport(form:FormData){
+ const session=await evidenceSession();if(!session)redirect("/");
+ const name=form.get("name");if(name!=="portrait.jpg"&&name!=="portrait.png")redirect("/account?workspace=applicant&section=personal&document=failed");
+ let ok=false;
+ try{const res=await fetch(session.base+"/object/"+bucket,{method:"DELETE",headers:{...session.headers,"Content-Type":"application/json"},body:JSON.stringify({prefixes:[session.account.id+"/passport/"+name]}),cache:"no-store",signal:AbortSignal.timeout(10000)});ok=res.ok;}catch{}
+ redirect("/account?workspace=applicant&section=personal&document="+(ok?"photo_removed":"failed"));
+}
