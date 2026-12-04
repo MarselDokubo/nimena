@@ -93,6 +93,7 @@ async function persistDraft(form: FormData, keepInput: boolean):Promise<{error:s
     data.policy_code=policyCode;
   }
   let saved = false;
+  let savedRoute:string|undefined;
   try {
     const headers = {apikey:config.key,Authorization:"Bearer "+token,"Content-Type":"application/json",Prefer:"return=representation"};
     const endpoint = config.url+"/rest/v1/application_drafts";
@@ -101,6 +102,7 @@ async function persistDraft(form: FormData, keepInput: boolean):Promise<{error:s
     if (existing.ok) {
       const rows = await existing.json();
       if (Array.isArray(rows)) {
+        savedRoute=rows[0]?.route_code;
         if(Object.hasOwn(backgroundSchemas,section)){
           const row=rows[0];if(!row)return invalid("Save your membership grade first.");
           if(["maritime","sea"].includes(section)&&!["GM2","CM3"].includes(row.route_code))return invalid("This section is not applicable to your selected route.");
@@ -111,7 +113,7 @@ async function persistDraft(form: FormData, keepInput: boolean):Promise<{error:s
       }
     }
   } catch { /* Keep upstream errors out of the UI. */ }
-  const next:Record<string,string>={grade:"personal",personal:"qualifications",qualifications:"experience",experience:"memberships",memberships:"registrations",registrations:"documents",maritime:"sea",sea:"documents"};
+  const next:Record<string,string>={grade:"personal",personal:"qualifications",qualifications:"experience",experience:"memberships",memberships:"registrations",registrations:["GM2","CM3"].includes(savedRoute||"")?"maritime":"documents",maritime:"sea",sea:"documents"};
   if(!saved&&keepInput)return {error:"Your records could not be saved. Your entries are still here; please try again."};
   redirect(saved?"/account?workspace=applicant&section="+next[section]+"&draft=saved":back+"&draft=failed");
 }
