@@ -2,7 +2,7 @@
 import {sendSubmissionEmail} from "@/lib/submission-email";
 import {redirect} from "next/navigation";
 import {currentAccount} from "@/lib/account-session";
-import {workflowRequest} from "@/lib/application-workflow";
+import {workflowRequest,ownSubmission} from "@/lib/application-workflow";
 export async function submitApplication(_state:{error:string},form:FormData):Promise<{error:string}>{
  const account=await currentAccount();if(!account?.roles.includes("applicant"))return {error:"Applicant access required."};
  const name=form.get("signature");
@@ -16,6 +16,14 @@ export async function submitApplication(_state:{error:string},form:FormData):Pro
  return {error:"The submission service could not save your application. Your draft is preserved. Please retry."};
  }
  const reference=await res.json().catch(()=>null);
- const sent=typeof reference==="string"&&await sendSubmissionEmail(account.email,reference);
+ const submission=await ownSubmission(account.id);
+ const sent=typeof reference==="string"&&submission?.reference===reference&&await sendSubmissionEmail(account.email,reference,submission.submitted_at);
  redirect("/account?workspace=applicant&section=review&ack="+(sent?"accepted":"unavailable"));
+}
+
+export async function requestAcknowledgement(_state:{message:string;accepted:boolean},_form:FormData):Promise<{message:string;accepted:boolean}>{
+ const account=await currentAccount();if(!account?.roles.includes("applicant"))return {message:"Applicant access required.",accepted:false};
+ const submission=await ownSubmission(account.id);if(!submission)return {message:"No saved submission was found.",accepted:false};
+ const accepted=await sendSubmissionEmail(account.email,submission.reference,submission.submitted_at);
+ return {message:accepted?"Acknowledgement accepted by the email service. Check your inbox and spam folder.":"The email service could not accept the acknowledgement. Your application remains submitted.",accepted};
 }
