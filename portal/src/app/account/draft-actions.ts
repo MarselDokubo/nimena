@@ -1,4 +1,6 @@
 "use server";
+import { backgroundSchemas,validateBackground,validDate } from "@/lib/application-background";
+import type { BackgroundKey } from "@/lib/application-background";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { policyCatalog,policyCode } from "@/lib/membership-policy";
@@ -11,7 +13,7 @@ async function persistDraft(form: FormData, keepInput: boolean):Promise<{error:s
   const token = (await cookies()).get(sessionCookie)?.value;
   if (!config || !token) redirect("/");
   const section = form.get("section");
-  const fields: Record<string,Record<string,number>> = {grade:{grade_code:40,route_code:40},personal:{full_name:150,telephone:40},qualifications:{},experience:{}};
+  const fields: Record<string,Record<string,number>> = {grade:{grade_code:40,route_code:40},personal:{telephone:40},qualifications:{},experience:{},memberships:{},registrations:{},maritime:{},sea:{}};
   if(typeof section!=="string" || !Object.hasOwn(fields,section)) redirect("/account?draft=invalid");
   const limits=fields[section];
   const back="/account?workspace=applicant&section="+section;
@@ -19,8 +21,26 @@ async function persistDraft(form: FormData, keepInput: boolean):Promise<{error:s
   const data: Record<string,unknown> = {};
   for (const [field,max] of Object.entries(limits)) {
     const value = form.get(field);
-    if (typeof value !== "string" || value.length > max) redirect(back+"&draft=invalid");
+    if (typeof value !== "string" || value.length > max) return invalid("Check "+field+".");
     data[field] = value.trim();
+  }
+  if(section==="personal"){
+    const profile:Record<string,string>={};
+    for(const [key,max] of Object.entries({surname:75,other_names:74,address:1000,birth_date:10,sex:40,origin:100,residence:100})){
+      const v=form.get(key);
+      if(typeof v!=="string"||!v.trim()||v.length>max)return invalid("Complete "+key.replaceAll("_"," ")+".");
+      profile[key]=v.trim();
+    }
+    if(!validDate(profile.birth_date))return invalid("Enter a valid date of birth.");
+    if(!["Male","Female","Prefer not to say"].includes(profile.sex))return invalid("Select a valid sex option.");
+    if(!data.telephone)return invalid("Enter a telephone number.");
+    data.personal_profile=profile;data.full_name=profile.other_names+" "+profile.surname;
+  }
+  if(Object.hasOwn(backgroundSchemas,section)){
+    const key=section as BackgroundKey;
+    const result=validateBackground(key,form.get("background_records"));
+    if(result.error)return invalid(result.error);
+    data[backgroundSchemas[key].column]=result.records;
   }
   if(section==="qualifications"){
     const raw=form.get("qualification_records");
@@ -77,16 +97,21 @@ async function persistDraft(form: FormData, keepInput: boolean):Promise<{error:s
     const headers = {apikey:config.key,Authorization:"Bearer "+token,"Content-Type":"application/json",Prefer:"return=representation"};
     const endpoint = config.url+"/rest/v1/application_drafts";
     const filter = "?user_id=eq."+encodeURIComponent(account.id);
-    const existing = await fetch(endpoint+filter+"&select=user_id",{headers,cache:"no-store",signal:AbortSignal.timeout(8000)});
+    const existing = await fetch(endpoint+filter+"&select=user_id,route_code,completed_background_sections",{headers,cache:"no-store",signal:AbortSignal.timeout(8000)});
     if (existing.ok) {
       const rows = await existing.json();
       if (Array.isArray(rows)) {
+        if(Object.hasOwn(backgroundSchemas,section)){
+          const row=rows[0];if(!row)return invalid("Save your membership grade first.");
+          if(["maritime","sea"].includes(section)&&!["GM2","CM3"].includes(row.route_code))return invalid("This section is not applicable to your selected route.");
+          data.completed_background_sections=[...new Set([...(Array.isArray(row.completed_background_sections)?row.completed_background_sections:[]),section])];
+        }
         const response = await fetch(endpoint+(rows.length?filter:""),{method:rows.length?"PATCH":"POST",headers,body:JSON.stringify(rows.length?data:{...data,user_id:account.id}),cache:"no-store",signal:AbortSignal.timeout(8000)});
         if(response.ok) { const result=await response.json(); saved=Array.isArray(result)&&result.length===1; }
       }
     }
   } catch { /* Keep upstream errors out of the UI. */ }
-  const next:Record<string,string>={grade:"personal",personal:"qualifications",qualifications:"experience",experience:"documents"};
+  const next:Record<string,string>={grade:"personal",personal:"qualifications",qualifications:"experience",experience:"memberships",memberships:"registrations",registrations:"documents",maritime:"sea",sea:"documents"};
   if(!saved&&keepInput)return {error:"Your records could not be saved. Your entries are still here; please try again."};
   redirect(saved?"/account?workspace=applicant&section="+next[section]+"&draft=saved":back+"&draft=failed");
 }
@@ -101,3 +126,5 @@ export async function saveExperience(_previous:{error:string},form:FormData):Pro
  if(form.get("section")!=="experience")return {error:"Invalid application section."};
  return persistDraft(form,true);
 }
+
+export async function saveBackground(_previous:{error:string},form:FormData):Promise<{error:string}>{return persistDraft(form,true);}
