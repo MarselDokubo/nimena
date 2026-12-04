@@ -11,7 +11,7 @@ async function persistDraft(form: FormData, keepInput: boolean):Promise<{error:s
   const token = (await cookies()).get(sessionCookie)?.value;
   if (!config || !token) redirect("/");
   const section = form.get("section");
-  const fields: Record<string,Record<string,number>> = {grade:{grade_code:40,route_code:40},personal:{full_name:150,telephone:40},qualifications:{},experience:{experience:4000}};
+  const fields: Record<string,Record<string,number>> = {grade:{grade_code:40,route_code:40},personal:{full_name:150,telephone:40},qualifications:{},experience:{}};
   if(typeof section!=="string" || !Object.hasOwn(fields,section)) redirect("/account?draft=invalid");
   const limits=fields[section];
   const back="/account?workspace=applicant&section="+section;
@@ -43,6 +43,30 @@ async function persistDraft(form: FormData, keepInput: boolean):Promise<{error:s
     }
     data.qualification_records=clean;
   }
+  if(section==="experience"){
+    const raw=form.get("experience_records");
+    let records:unknown;
+    if(typeof raw!=="string"||raw.length>150000)return invalid("Experience records could not be read.");
+    try{records=JSON.parse(raw)}catch{return invalid("Experience records could not be read.")}
+    if(!Array.isArray(records)||records.length>30)return invalid("Enter no more than 30 experience records.");
+    const clean=[];
+    const today=new Date().toISOString().slice(0,10);
+    const validDate=(v:string)=>/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(v)&&v>="1900-01-01"&&v<=today&&Number.isFinite(Date.parse(v))&&new Date(v).toISOString().slice(0,10)===v;
+    for(const [index,record] of records.entries()){
+      const label="Experience "+(index+1)+": ";
+      if(!record||typeof record!=="object"||Array.isArray(record)||typeof record.current!=="boolean")return invalid(label+"Invalid record.");
+      const q:Record<string,string>={};
+      for(const [key,max] of Object.entries({employer:200,position:150,practice_type:40,start_date:10,end_date:10,responsibilities:1500,projects:1000})){
+        const value=record[key];if(typeof value!=="string"||value.length>max)return invalid(label+"Check "+key.replaceAll("_"," ")+".");q[key]=value.trim();
+      }
+      if(!q.employer||!q.position||!q.responsibilities||!["Shore-based","Seagoing","Offshore","Shipyard / dry dock","Internship / cadetship","Other"].includes(q.practice_type))return invalid(label+"Complete all required fields.");
+      if(!validDate(q.start_date))return invalid(label+"Enter a valid start date.");
+      if(record.current)q.end_date="";
+      else if(!validDate(q.end_date)||q.end_date<q.start_date)return invalid(label+"Enter an end date on or after the start date.");
+      clean.push({...q,current:record.current});
+    }
+    data.experience_records=clean;
+  }
   if(section==="grade"){
     const catalog=await policyCatalog();
     if(!catalog||!catalog.grades.some(g=>g.code===data.grade_code&&g.admission_mode==="application")||!catalog.routes.some(r=>r.grade_code===data.grade_code&&r.code===data.route_code)) redirect(back+"&draft=invalid");
@@ -63,7 +87,7 @@ async function persistDraft(form: FormData, keepInput: boolean):Promise<{error:s
     }
   } catch { /* Keep upstream errors out of the UI. */ }
   const next:Record<string,string>={grade:"personal",personal:"qualifications",qualifications:"experience",experience:"documents"};
-  if(!saved&&keepInput)return {error:"Your qualifications could not be saved. Your entries are still here; please try again."};
+  if(!saved&&keepInput)return {error:"Your records could not be saved. Your entries are still here; please try again."};
   redirect(saved?"/account?workspace=applicant&section="+next[section]+"&draft=saved":back+"&draft=failed");
 }
 
@@ -71,4 +95,9 @@ export async function saveDraft(form:FormData):Promise<void>{await persistDraft(
 export async function saveQualifications(_previous:{error:string},form:FormData):Promise<{error:string}>{
   if(form.get("section")!=="qualifications")return {error:"Invalid application section."};
   return persistDraft(form,true);
+}
+
+export async function saveExperience(_previous:{error:string},form:FormData):Promise<{error:string}>{
+ if(form.get("section")!=="experience")return {error:"Invalid application section."};
+ return persistDraft(form,true);
 }
