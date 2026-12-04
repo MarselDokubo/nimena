@@ -2,7 +2,7 @@
 import {redirect} from "next/navigation";
 import {bucket,categories,evidenceSession,listEvidence,safeObjectName} from "@/lib/draft-evidence";
 const back="/account?workspace=applicant&section=documents";
-export async function uploadEvidence(_state:{error:string},form:FormData):Promise<{error:string}>{
+export async function uploadEvidence(form:FormData):Promise<{error:string;file?:{category:string;name:string;size:number}}>{
  const session=await evidenceSession();if(!session)redirect("/");
  const category=form.get("category"),file=form.get("file");
  if(typeof category!=="string"||!Object.hasOwn(categories,category))return {error:"Select an evidence category."};
@@ -22,7 +22,7 @@ export async function uploadEvidence(_state:{error:string},form:FormData):Promis
  ok=res.ok;
  }catch{}
  if(!ok)return {error:"Upload failed. Please select the file again and retry."};
- redirect(back+"&document=uploaded");
+ return {error:"",file:{category,name,size:file.size}};
 }
 export async function removeEvidence(form:FormData){
  const session=await evidenceSession();if(!session)redirect("/");
