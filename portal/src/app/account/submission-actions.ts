@@ -1,4 +1,5 @@
 "use server";
+import {sendSubmissionEmail} from "@/lib/submission-email";
 import {redirect} from "next/navigation";
 import {currentAccount} from "@/lib/account-session";
 import {workflowRequest} from "@/lib/application-workflow";
@@ -14,5 +15,7 @@ export async function submitApplication(_state:{error:string},form:FormData):Pro
  console.error("Test submission failed",res?.status,problem?.code);
  return {error:"The submission service could not save your application. Your draft is preserved. Please retry."};
  }
- redirect("/account?workspace=applicant&section=review");
+ const reference=await res.json().catch(()=>null);
+ const sent=typeof reference==="string"&&await sendSubmissionEmail(account.email,reference);
+ redirect("/account?workspace=applicant&section=review&ack="+(sent?"accepted":"unavailable"));
 }
