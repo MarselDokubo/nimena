@@ -1,0 +1,32 @@
+import { cookies } from "next/headers";
+
+export const sessionCookie = "__Host-nimena-session";
+
+export function authConfig() {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  if (!url || !key || url !== "https://ofsnlymotwxncsedxdbg.supabase.co") return null;
+  return { url, key };
+}
+
+export async function currentAccount() {
+  const config = authConfig();
+  const token = (await cookies()).get(sessionCookie)?.value;
+  if (!config || !token) return null;
+  const headers = { apikey: config.key, Authorization: "Bearer " + token };
+  try {
+    const response = await fetch(config.url + "/auth/v1/user", { headers, cache: "no-store", signal: AbortSignal.timeout(8000) });
+    if (!response.ok) return null;
+    const user = await response.json();
+    if (typeof user.id !== "string" || !user.email_confirmed_at || user.is_anonymous) return null;
+    const query = new URLSearchParams({ select: "role", user_id: "eq." + user.id, revoked_at: "is.null" });
+    const rolesResponse = await fetch(config.url + "/rest/v1/user_roles?" + query, { headers, cache: "no-store", signal: AbortSignal.timeout(8000) });
+    if (!rolesResponse.ok) return null;
+    const rows = await rolesResponse.json();
+    if (!Array.isArray(rows) || rows.length === 0) return null;
+    const roles = rows.map((row: { role: string }) => row.role);
+    return { email: typeof user.email === "string" ? user.email : "", roles };
+  } catch {
+    return null;
+  }
+}
