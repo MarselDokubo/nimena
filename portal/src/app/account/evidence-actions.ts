@@ -41,11 +41,11 @@ export async function uploadPassport(_state:{error:string},form:FormData):Promis
  const jpg=file.type==="image/jpeg";
  if(jpg?!(bytes[0]===255&&bytes[1]===216&&bytes[2]===255):![137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v))return {error:"The photograph does not match its file format."};
  const existing=await (await import("@/lib/draft-evidence")).passportPhoto();
- if(existing)return {error:"Remove the existing photograph before adding another."};
+ if(existing){const incoming="data:"+file.type+";base64,"+Buffer.from(bytes).toString("base64");return {error:existing.src===incoming?"":"Remove the existing photograph before adding another."};}
  let ok=false;
  try{const res=await fetch(session.base+"/object/"+bucket+"/"+session.account.id+"/passport/portrait."+(jpg?"jpg":"png"),{method:"POST",headers:{...session.headers,"Content-Type":file.type,"x-upsert":"false"},body:bytes,cache:"no-store",signal:AbortSignal.timeout(20000)});ok=res.ok;}catch{}
  if(!ok)return {error:"Photograph upload failed. Please retry."};
- redirect("/account?workspace=applicant&section=personal&document=photo_uploaded");
+ return {error:""};
 }
 export async function removePassport(form:FormData){
  const session=await evidenceSession();if(!session)redirect("/");
