@@ -1,0 +1,44 @@
+create table public.test_membership_records(id uuid primary key default gen_random_uuid(),application_id uuid not null unique references public.membership_applications(id),user_id uuid not null unique references auth.users(id),membership_number text not null unique default ('TEST-'||upper(replace(gen_random_uuid()::text,'-',''))),grade_code text not null,created_at timestamptz not null default now());
+alter table public.test_membership_records enable row level security;
+revoke all on public.test_membership_records from public,anon,authenticated;
+grant select on public.test_membership_records to authenticated;
+create policy test_member_read on public.test_membership_records for select to authenticated using(user_id=(select auth.uid()) or exists(select 1 from public.user_roles where user_id=(select auth.uid()) and revoked_at is null and role in ('membership_officer','system_admin')));
+create table public.test_finance_records(application_id uuid primary key references public.membership_applications(id),amount_kobo bigint not null check(amount_kobo>=0 and amount_kobo<=10000000000),payment_reference text,verified_at timestamptz,created_at timestamptz not null default now());
+alter table public.test_finance_records enable row level security;
+revoke all on public.test_finance_records from public,anon,authenticated;
+grant select on public.test_finance_records to authenticated;
+create policy test_finance_read on public.test_finance_records for select to authenticated using(exists(select 1 from public.membership_applications a where a.id=application_id and a.applicant_id=(select auth.uid())) or exists(select 1 from public.user_roles where user_id=(select auth.uid()) and revoked_at is null and role in ('finance_officer','system_admin')));
+create policy test_staff_application_read on public.membership_applications for select to authenticated using(test_only and (select auth.jwt()->>'aal')='aal2' and exists(select 1 from public.user_roles where user_id=(select auth.uid()) and revoked_at is null and role in ('membership_officer','committee_reviewer','council_approver','system_admin')));
+create policy test_staff_event_read on public.application_workflow_events for select to authenticated using((select auth.jwt()->>'aal')='aal2' and exists(select 1 from public.user_roles where user_id=(select auth.uid()) and revoked_at is null and role in ('membership_officer','committee_reviewer','council_approver','finance_officer','system_admin')));
+create function nimena_private.advance_test_application(p_id uuid,p_action text,p_note text,p_amount bigint default null) returns text language plpgsql security definer set search_path='' as $$
+declare u uuid:=auth.uid(); a public.membership_applications%rowtype; required_role text; next_status text; n text:=btrim(coalesce(p_note,''));
+begin
+if u is null or (auth.jwt()->>'aal') is distinct from 'aal2' or not exists(select 1 from auth.users where id=u and email_confirmed_at is not null and not is_anonymous) then raise exception 'Verified MFA session required'; end if;
+if length(n)>2000 or length(n)<3 then raise exception 'Decision note required'; end if;
+select * into a from public.membership_applications where id=p_id and test_only for update;
+if not found or a.applicant_id=u then raise exception 'Application not available for assessment'; end if;
+case p_action
+when 'start_review' then required_role:='membership_officer'; if a.status='submitted' then next_status:='secretariat_review'; end if;
+when 'forward' then required_role:='membership_officer'; if a.status='secretariat_review' then next_status:='committee_review'; end if;
+when 'request_correction' then required_role:='membership_officer'; if a.status='secretariat_review' then next_status:='correction_requested'; end if;
+when 'recommend' then required_role:='committee_reviewer'; if a.status='committee_review' then next_status:='recommended'; end if;
+when 'approve' then required_role:='council_approver'; if a.status='recommended' then next_status:='test_approved'; end if;
+when 'decline' then required_role:='council_approver'; if a.status='recommended' then next_status:='test_declined'; end if;
+when 'invoice' then required_role:='finance_officer'; if a.status='test_approved' and p_amount between 0 and 10000000000 then next_status:=a.status; end if;
+when 'verify_payment' then required_role:='finance_officer'; if a.status='test_approved' then next_status:=a.status; end if;
+when 'activate' then required_role:='membership_officer'; if a.status='test_approved' and exists(select 1 from public.test_finance_records where application_id=a.id and verified_at is not null) then next_status:=a.status; end if;
+else raise exception 'Unknown action'; end case;
+if next_status is null or not exists(select 1 from public.user_roles where user_id=u and revoked_at is null and role::text=required_role) then raise exception 'Action not permitted'; end if;
+if p_action='invoice' then insert into public.test_finance_records(application_id,amount_kobo) values(a.id,p_amount);
+elsif p_action='verify_payment' then update public.test_finance_records set verified_at=now(),payment_reference=n where application_id=a.id and verified_at is null; if not found then raise exception 'Unverified test invoice required'; end if;
+elsif p_action='activate' then insert into public.test_membership_records(application_id,user_id,grade_code) values(a.id,a.applicant_id,a.snapshot->>'grade_code');
+end if;
+update public.membership_applications set status=next_status where id=a.id;
+insert into public.application_workflow_events(application_id,actor_id,event,note) values(a.id,u,p_action,n);
+return next_status;
+end $$;
+revoke all on function nimena_private.advance_test_application(uuid,text,text,bigint) from public,anon,authenticated;
+grant execute on function nimena_private.advance_test_application(uuid,text,text,bigint) to authenticated;
+create function public.advance_test_application(p_id uuid,p_action text,p_note text,p_amount bigint default null) returns text language sql security invoker set search_path='' as $$select nimena_private.advance_test_application(p_id,p_action,p_note,p_amount)$$;
+revoke all on function public.advance_test_application(uuid,text,text,bigint) from public,anon;
+grant execute on function public.advance_test_application(uuid,text,text,bigint) to authenticated;
