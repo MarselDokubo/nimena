@@ -13,11 +13,12 @@ export default async function PortalEntry({ searchParams }: { searchParams: Prom
   return (
     <main className="member-entry">
       <section className="member-entry__intro" aria-labelledby="member-welcome">
-        <div className="member-entry__brand"><Brand subtitle="Member services" /></div>
+        <div className="member-entry__brand"><Brand subtitle="Member services" showNse={false} /></div>
         <div className="member-entry__photo" aria-hidden="true" />
         <div className="member-entry__copy">
           <h1 id="member-welcome">Your membership.<br />Your professional journey.</h1>
           <p>Manage your membership, develop your expertise and stay connected to the maritime engineering community.</p>
+          <a className="member-entry__credit" href="https://commons.wikimedia.org/wiki/File:Oil_tanker_deck.jpg" target="_blank" rel="noreferrer">Deck photograph: Hervé Cozanet · CC BY-SA 3.0</a>
         </div>
       </section>
       <section className="member-entry__access" aria-labelledby="member-access">
@@ -47,11 +48,12 @@ export default async function PortalEntry({ searchParams }: { searchParams: Prom
       <style>{`
         .member-entry { min-height:100vh; min-height:100svh; display:grid; grid-template-columns:minmax(0,46%) minmax(0,54%); background:#f4f7f9; color:#152f4b; }
         .member-entry__intro { min-height:100%; position:relative; isolation:isolate; display:flex; flex-direction:column; justify-content:space-between; overflow:hidden; background:#102e50; color:white; padding:clamp(30px,4.4vw,76px); }
-        .member-entry__photo { position:absolute; inset:0; z-index:-1; background:linear-gradient(180deg,rgba(7,28,53,.77) 0%,rgba(7,28,53,.08) 30%,rgba(7,28,53,.15) 47%,rgba(7,28,53,.92) 84%,#0b2849 100%),url('/media/research-practice.webp') center 42% / cover no-repeat; }
+        .member-entry__photo { position:absolute; inset:0; z-index:-1; background:linear-gradient(180deg,rgba(7,28,53,.77) 0%,rgba(7,28,53,.08) 30%,rgba(7,28,53,.15) 47%,rgba(7,28,53,.92) 84%,#0b2849 100%),url('https://upload.wikimedia.org/wikipedia/commons/8/87/Oil_tanker_deck.jpg') center 48% / cover no-repeat; }
         .member-entry__brand { align-self:flex-start; }
         .member-entry__brand .brand__copy small { color:#e1eaf3; letter-spacing:0; font-size:.85rem; }
         .member-entry__copy { max-width:530px; margin-top:220px; padding-bottom:clamp(12px,3vh,34px); }
         .member-entry__copy h1 { font-size:clamp(2rem,3.1vw,3.35rem); font-weight:500; line-height:1.15; letter-spacing:-.035em; margin:0 0 20px; text-transform:none; }
+        .member-entry__credit { display:inline-block; margin-top:18px; font-size:.68rem; color:#d5e2ef; text-decoration:underline; }
         .member-entry__copy p { margin:0; max-width:440px; font-size:clamp(.98rem,1.15vw,1.12rem); line-height:1.65; color:#e1eaf3; }
         .member-entry__access { display:grid; place-items:center; padding:40px clamp(26px,6vw,100px); }
         .member-entry__inner { width:min(100%,520px); }
