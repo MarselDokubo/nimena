@@ -25,7 +25,9 @@ export async function currentAccount() {
     const rows = await rolesResponse.json();
     if (!Array.isArray(rows) || rows.length === 0) return null;
     const roles = rows.map((row: { role: string }) => row.role);
-    return { id: user.id as string, email: typeof user.email === "string" ? user.email : "", roles };
+    const claims=JSON.parse(Buffer.from(token.split(".")[1],"base64url").toString("utf8"));
+    const factors=Array.isArray(user.factors)?user.factors.filter((f: {id?:string;factor_type?:string;status?:string})=>f.factor_type==="totp"&&f.status==="verified"&&typeof f.id==="string").map((f:{id:string})=>({id:f.id})):[];
+    return { aal: claims.aal==="aal2"?"aal2":"aal1", factors: factors as {id:string}[], id: user.id as string, email: typeof user.email === "string" ? user.email : "", roles };
   } catch {
     return null;
   }
