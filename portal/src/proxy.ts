@@ -1,0 +1,13 @@
+import { NextRequest, NextResponse } from "next/server";
+
+// Until real membership workflows are ready, legacy sample routes are not public.
+export function proxy(request: NextRequest) {
+  const path = request.nextUrl.pathname;
+  if (path === "/" || path === "/account" || path === "/account/" ||
+      path === "/favicon.ico" || path.startsWith("/_next/") ||
+      path.startsWith("/brand/") || path.startsWith("/media/")) {
+    return NextResponse.next();
+  }
+  return NextResponse.redirect(new URL("/", request.url));
+}
+export const config = { matcher: ["/((?!_next/static|_next/image).*)"] };
