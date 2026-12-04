@@ -1,6 +1,7 @@
 "use server";
 import { backgroundSchemas,validateBackground,validDate } from "@/lib/application-background";
 import type { BackgroundKey } from "@/lib/application-background";
+import { uploadPassport } from "./evidence-actions";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { policyCatalog,policyCode } from "@/lib/membership-policy";
@@ -34,6 +35,8 @@ async function persistDraft(form: FormData, keepInput: boolean):Promise<{error:s
     if(!validDate(profile.birth_date))return invalid("Enter a valid date of birth.");
     if(!["Male","Female","Prefer not to say"].includes(profile.sex))return invalid("Select a valid sex option.");
     if(!data.telephone)return invalid("Enter a telephone number.");
+    const photo=form.get("photo");
+    if(photo instanceof File&&photo.size>0){const result=await uploadPassport({error:""},form);if(result.error)return invalid(result.error);}
     data.personal_profile=profile;data.full_name=profile.other_names+" "+profile.surname;
   }
   if(Object.hasOwn(backgroundSchemas,section)){
