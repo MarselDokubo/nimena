@@ -25,7 +25,7 @@ export async function currentAccount() {
     const rows = await rolesResponse.json();
     if (!Array.isArray(rows) || rows.length === 0) return null;
     const roles = rows.map((row: { role: string }) => row.role);
-    return { email: typeof user.email === "string" ? user.email : "", roles };
+    return { id: user.id as string, email: typeof user.email === "string" ? user.email : "", roles };
   } catch {
     return null;
   }
