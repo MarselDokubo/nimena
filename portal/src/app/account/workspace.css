@@ -102,3 +102,7 @@
 .nw .nw-application-sheet .nw-print-background,.nw .nw-application-sheet .nw-declaration{clear:both}
 @media screen and (max-width:600px){.nw .nw-application-photo-row{float:none;margin:0 0 16px}.nw .nw-application-sheet .nw-review-summary{grid-template-columns:1fr}}
 @media print{.nw .nw-application-sheet .nw-original-letterhead{border-bottom:0.5pt solid #09264c;grid-template-columns:minmax(0,1fr)}.nw .nw-application-photo-row{margin-right:5mm}.nw .nw-application-sheet .nw-review-summary{display:grid!important;grid-template-columns:minmax(95px,1fr) minmax(0,2fr);gap:6px 12px;overflow:visible}.nw .nw-application-sheet .nw-review-summary dt,.nw .nw-application-sheet .nw-review-summary dd{margin:0;font-weight:400!important}.nw .nw-application-sheet .nw-review-pair{display:contents}.nw .nw-application-sheet .nw-review-summary dd{break-inside:avoid}}
+
+/* Emphasise document field labels and table headers without changing applicant values. */
+.nw .nw-application-sheet .nw-review-summary dt,.nw .nw-application-sheet .nw-record-table th{font-weight:600}
+@media print{.nw .nw-application-sheet .nw-review-summary dt,.nw .nw-application-sheet .nw-record-table th{font-weight:600!important}}
