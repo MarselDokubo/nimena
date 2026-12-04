@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { policyCatalog,policyCode } from "@/lib/membership-policy";
 import { authConfig,currentAccount,sessionCookie } from "@/lib/account-session";
 
-export async function saveDraft(form: FormData) {
+async function persistDraft(form: FormData, keepInput: boolean):Promise<{error:string}> {
   const account = await currentAccount();
   if (!account || !account.roles.includes("applicant")) redirect("/");
   const config = authConfig();
@@ -15,6 +15,7 @@ export async function saveDraft(form: FormData) {
   if(typeof section!=="string" || !Object.hasOwn(fields,section)) redirect("/account?draft=invalid");
   const limits=fields[section];
   const back="/account?workspace=applicant&section="+section;
+  const invalid=(message:string):{error:string}=>{if(keepInput)return {error:message};redirect(back+"&draft=invalid");};
   const data: Record<string,unknown> = {};
   for (const [field,max] of Object.entries(limits)) {
     const value = form.get(field);
@@ -24,18 +25,19 @@ export async function saveDraft(form: FormData) {
   if(section==="qualifications"){
     const raw=form.get("qualification_records");
     let records:unknown;
-    if(typeof raw!=="string"||raw.length>40000)redirect(back+"&draft=invalid");
-    try{records=JSON.parse(raw)}catch{redirect(back+"&draft=invalid")}
-    if(!Array.isArray(records)||records.length>30)redirect(back+"&draft=invalid");
+    if(typeof raw!=="string"||raw.length>40000)return invalid("Qualification records could not be read. Please try again.");
+    try{records=JSON.parse(raw)}catch{return invalid("Qualification records could not be read. Please try again.")}
+    if(!Array.isArray(records)||records.length>30)return invalid("Enter no more than 30 qualifications.");
     const clean=[];
-    for(const record of records){
-      if(!record||typeof record!=="object"||Array.isArray(record))redirect(back+"&draft=invalid");
+    for(const [index,record] of records.entries()){
+      const label="Qualification "+(index+1)+": ";
+      if(!record||typeof record!=="object"||Array.isArray(record))return invalid(label+"Invalid record.");
       const q:Record<string,string>={};
       for(const [key,max] of Object.entries({institution:200,qualification:150,discipline:150,status:20,award_year:4})){
-        const value=record[key];if(typeof value!=="string"||value.length>max)redirect(back+"&draft=invalid");q[key]=value.trim();
+        const value=record[key];if(typeof value!=="string"||value.length>max)return invalid(label+"Check "+key.replaceAll("_"," ")+" (maximum "+max+" characters).");q[key]=value.trim();
       }
-      if(!q.institution||!q.qualification||!q.discipline||!["awarded","in_progress"].includes(q.status))redirect(back+"&draft=invalid");
-      if(q.status==="awarded"&&(!/^\\d{4}$/.test(q.award_year)||Number(q.award_year)<1900||Number(q.award_year)>new Date().getFullYear()))redirect(back+"&draft=invalid");
+      if(!q.institution||!q.qualification||!q.discipline||!["awarded","in_progress"].includes(q.status))return invalid(label+"Enter the institution, qualification, discipline and status.");
+      if(q.status==="awarded"&&(!/^[0-9]{4}$/.test(q.award_year)||Number(q.award_year)<1900||Number(q.award_year)>new Date().getFullYear()))return invalid(label+"Enter a valid four-digit award year between 1900 and the current year.");
       if(q.status==="in_progress")q.award_year="";
       clean.push(q);
     }
@@ -61,5 +63,12 @@ export async function saveDraft(form: FormData) {
     }
   } catch { /* Keep upstream errors out of the UI. */ }
   const next:Record<string,string>={grade:"personal",personal:"qualifications",qualifications:"experience",experience:"documents"};
+  if(!saved&&keepInput)return {error:"Your qualifications could not be saved. Your entries are still here; please try again."};
   redirect(saved?"/account?workspace=applicant&section="+next[section]+"&draft=saved":back+"&draft=failed");
+}
+
+export async function saveDraft(form:FormData):Promise<void>{await persistDraft(form,false);}
+export async function saveQualifications(_previous:{error:string},form:FormData):Promise<{error:string}>{
+  if(form.get("section")!=="qualifications")return {error:"Invalid application section."};
+  return persistDraft(form,true);
 }
