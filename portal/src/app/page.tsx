@@ -1,8 +1,15 @@
-import Link from "next/link";
+import { signIn } from "./auth-actions";
+import { authConfig, currentAccount } from "@/lib/account-session";
+import { redirect } from "next/navigation";
 import { Brand } from "@/components/brand";
 import { Icon } from "@/components/icon";
 
-export default function PortalEntry() {
+export const dynamic = "force-dynamic";
+
+export default async function PortalEntry({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+  if (await currentAccount()) redirect("/account");
+  const configured = Boolean(authConfig());
+  const { error } = await searchParams;
   return (
     <main className="member-entry">
       <section className="member-entry__intro" aria-labelledby="member-welcome">
@@ -17,19 +24,20 @@ export default function PortalEntry() {
         <div className="member-entry__inner">
           <h2 id="member-access">Welcome back</h2>
           <p className="member-entry__lead">Sign in to your NIMENA account.</p>
-          <form className="member-login" aria-describedby="login-notice">
+          <form className="member-login" action={signIn} aria-describedby="login-notice">
             <label htmlFor="member-email">Email address</label>
-            <input id="member-email" type="email" placeholder="Enter your email address" autoComplete="email" disabled />
+            <input id="member-email" type="email" placeholder="Enter your email address" autoComplete="email" name="email" required maxLength={254} disabled={!configured} />
             <label htmlFor="member-password">Password</label>
-            <input id="member-password" type="password" placeholder="Enter your password" autoComplete="current-password" disabled />
-            <button type="button" disabled>Sign in <Icon name="arrow" /></button>
+            <input id="member-password" type="password" placeholder="Enter your password" autoComplete="current-password" name="password" required maxLength={1024} disabled={!configured} />
+            <button type="submit" disabled={!configured}>Sign in <Icon name="arrow" /></button>
           </form>
-          <p className="member-entry__notice" id="login-notice"><Icon name="shield" /> <span>Account access is not yet enabled. Please do not enter personal or payment information.</span></p>
+          {error && <p role="alert" style={{color:"#a32d2d",fontSize:".9rem"}}>{error === "unavailable" ? "Sign-in is temporarily unavailable." : "Unable to sign in. Check your credentials and email verification."}</p>}
+          <p className="member-entry__notice" id="login-notice"><Icon name="shield" /> <span>Account access is in controlled testing. Membership applications and payments are not yet open.</span></p>
           <div className="member-entry__apply">
             <span>Not yet a member?</span>
-            <Link href="/apply">Explore membership application <Icon name="arrow" /></Link>
+            <a href="https://nimena.org.ng/membership/">Membership information <Icon name="arrow" /></a>
           </div>
-          <div className="member-login__verify"><Link href="/verify-member">Verify a member</Link></div>
+          
           <div className="member-entry__links">
             <a href="https://nimena.org.ng/">Main website</a>
             <a href="https://nimenajournals.com/">Research and journals</a>
