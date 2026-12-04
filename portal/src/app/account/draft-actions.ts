@@ -9,11 +9,15 @@ export async function saveDraft(form: FormData) {
   const config = authConfig();
   const token = (await cookies()).get(sessionCookie)?.value;
   if (!config || !token) redirect("/");
-  const limits = {full_name:150,telephone:40,qualification:2000,experience:4000};
+  const section = form.get("section");
+  const fields: Record<string,Record<string,number>> = {personal:{full_name:150,telephone:40},qualifications:{qualification:2000},experience:{experience:4000}};
+  if(typeof section!=="string" || !Object.hasOwn(fields,section)) redirect("/account?draft=invalid");
+  const limits=fields[section];
+  const back="/account?workspace=applicant&section="+section;
   const data: Record<string,string> = {};
   for (const [field,max] of Object.entries(limits)) {
     const value = form.get(field);
-    if (typeof value !== "string" || value.length > max) redirect("/account?draft=invalid");
+    if (typeof value !== "string" || value.length > max) redirect(back+"&draft=invalid");
     data[field] = value.trim();
   }
   let saved = false;
@@ -30,5 +34,5 @@ export async function saveDraft(form: FormData) {
       }
     }
   } catch { /* Keep upstream errors out of the UI. */ }
-  redirect(saved?"/account?draft=saved":"/account?draft=failed");
+  redirect(back+(saved?"&draft=saved":"&draft=failed"));
 }
