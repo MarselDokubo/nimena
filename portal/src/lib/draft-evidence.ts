@@ -25,3 +25,19 @@ export async function listEvidence():Promise<Evidence[]|null>{
  }catch{return null}
 }
 export function safeObjectName(name:string){return /^[0-9a-f-]{36}_[A-Za-z0-9_.-]{1,120}$/.test(name)&&!name.includes("..")}
+
+export async function passportPhoto():Promise<{name:string;src:string}|null>{
+ const session=await evidenceSession();if(!session)return null;
+ for(const name of ["portrait.jpg","portrait.png"]){
+  try{
+   const res=await fetch(session.base+"/object/authenticated/"+bucket+"/"+session.account.id+"/passport/"+name,{headers:session.headers,cache:"no-store",signal:AbortSignal.timeout(8000)});
+   if(!res.ok)continue;
+   const bytes=Buffer.from(await res.arrayBuffer());
+   if(bytes.length>3145728)continue;
+   const jpg=name.endsWith(".jpg");
+   if(jpg?!(bytes[0]===255&&bytes[1]===216&&bytes[2]===255):![137,80,78,71,13,10,26,10].every((v,i)=>bytes[i]===v))continue;
+   return {name,src:"data:"+(jpg?"image/jpeg":"image/png")+";base64,"+bytes.toString("base64")};
+  }catch{}
+ }
+ return null;
+}
