@@ -3,6 +3,8 @@ import {currentAccount} from "@/lib/account-session";
 import {workflowRequest} from "@/lib/application-workflow";
 import {redirect} from "next/navigation";
 import {deliverV2Mail} from "@/lib/v2-mail";
+import {backgroundSchemas,validateBackground,validDate} from "@/lib/application-background";
+import type {BackgroundKey} from "@/lib/application-background";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const allowed=new Set(["student","graduate","associate","corporate","fellow"]);
 function field(form:FormData,key:string,max=2000){return String(form.get(key)||"").trim().slice(0,max);}
@@ -19,12 +21,60 @@ export async function v2Action(form:FormData){
  name="v2_create_draft";body={p_grade:grade,p_route:route,p_snapshot:{...snapshot,completed_sections:["grade"]}};
  }else{
  if(!uuid.test(id)||!Number.isInteger(version)||version<1)redirect("/account?workspace=v2&result=invalid");
- if(op==="save"){name="v2_save_draft";body={p_case:id,p_version:version,p_snapshot:snapshot};}
+ if(op==="save"){
+ const section=field(form,"section",40);
+ const result=await workflowRequest("rpc/v2_dashboard",{});
+ if(!result?.ok)redirect("/account?workspace=v2&result=blocked");
+ const data=await result.json();
+ const draft=data.own_cases?.find((x:{id:string;stage:string;version:number})=>x.id===id&&x.stage==="draft"&&x.version===version);
+ if(!draft)redirect("/account?workspace=v2&result=blocked");
+ const old:Record<string,unknown>=draft.snapshot||{};
+ const completed=Array.isArray(old.completed_sections)?old.completed_sections.filter((x:unknown)=>typeof x==="string"):[];
+ const invalid=()=>redirect("/account?workspace=v2&case="+id+"&section="+encodeURIComponent(section)+"&result=invalid");
+ let patch:Record<string,unknown>={};
+ if(section==="personal"){
+ const profile:Record<string,string>={};
+ for(const [k,max] of Object.entries({surname:75,other_names:74,address:1000,birth_date:10,sex:40,origin:100,residence:100})){const v=field(form,k,max);if(!v)invalid();profile[k]=v;}
+ if(!validDate(profile.birth_date)||!["Male","Female","Prefer not to say"].includes(profile.sex)||!snapshot.telephone)invalid();
+ patch={personal_profile:profile,telephone:snapshot.telephone,full_name:profile.other_names+" "+profile.surname};
+ }else if(section==="qualifications"||section==="experience"){
+ const key=section==="qualifications"?"qualification_records":"experience_records";
+ let rows:unknown;try{rows=JSON.parse(String(form.get(key)||""))}catch{invalid();}
+ if(!Array.isArray(rows)||rows.length>30)invalid();
+ const cleaned:Record<string,unknown>[]=[];
+ for(const row of rows as Record<string,unknown>[]){
+ if(!row||typeof row!=="object")invalid();
+ const limits=section==="qualifications"?{institution:200,qualification:150,discipline:150,status:20,award_year:4}:{employer:200,position:150,practice_type:40,start_date:10,end_date:10,responsibilities:1500,projects:1000};
+ const record:Record<string,unknown>={};
+ for(const [k,max] of Object.entries(limits)){const v=row[k];if(typeof v!=="string"||v.length>max)invalid();record[k]=String(v).trim();}
+ if(section==="qualifications"){
+ if(!record.institution||!record.qualification||!record.discipline||!["awarded","in_progress"].includes(String(record.status)))invalid();
+ if(record.status==="awarded"&&(!/^\d{4}$/.test(String(record.award_year))||Number(record.award_year)<1900||Number(record.award_year)>new Date().getFullYear()))invalid();
+ if(record.status==="in_progress")record.award_year="";
+ }else{
+ if(typeof row.current!=="boolean"||!record.employer||!record.position||!record.responsibilities||!["Shore-based","Seagoing","Offshore","Shipyard / dry dock","Internship / cadetship","Other"].includes(String(record.practice_type))||!validDate(String(record.start_date)))invalid();
+ record.current=row.current;if(row.current)record.end_date="";else if(!validDate(String(record.end_date))||String(record.end_date)<String(record.start_date))invalid();
+ }
+ cleaned.push(record);
+ }
+ patch={[key]:cleaned,[section]:cleaned.length?JSON.stringify(cleaned):"None declared"};
+ }else if(Object.hasOwn(backgroundSchemas,section)){
+ if(["maritime","sea"].includes(section)&&!["GM2","CM3"].includes(draft.route))invalid();
+ const k=section as BackgroundKey;const parsed=validateBackground(k,form.get("background_records"));if(parsed.error)invalid();patch={[backgroundSchemas[k].column]:parsed.records};
+ }else if(section==="contributions"){patch={contributions:snapshot.contributions};}
+ else {invalid();}
+ const next={...old,...patch,completed_sections:[...new Set([...completed,section])]};
+ name="v2_save_draft";body={p_case:id,p_version:version,p_snapshot:next};
+ const saved=await workflowRequest("rpc/"+name,body);
+ const steps=["personal","qualifications","experience","memberships","registrations",...(["GM2","CM3"].includes(draft.route)?["maritime","sea"]:[]),"contributions","documents","review"];
+ redirect("/account?workspace=v2&case="+id+"&section="+(saved?.ok?steps[steps.indexOf(section)+1]||"review":section)+"&result="+(saved?.ok?"saved":"blocked"));
+ }
  else if(op==="submit"){if(form.get("declaration")!=="on")redirect("/account?workspace=v2&result=invalid");name="v2_submit_draft";body={p_case:id,p_version:version,p_declaration:"I affirm that the information provided is complete and accurate."};}
  else if(op==="decision"){name="v2_decision";body={p_case:id,p_version:version,p_office:field(form,"office",40),p_action:field(form,"decision",40),p_note:field(form,"note"),p_conflict_free:form.get("conflict_free")==="on"};}
  else redirect("/account?workspace=v2&result=invalid");
  }
  const response=await workflowRequest("rpc/"+name,body);
+ if(op==="create"&&response?.ok){const created=await response.json();if(typeof created==="string"&&uuid.test(created))redirect("/account?workspace=v2&case="+created+"&section=personal&result=saved");}
  if(response?.ok&&(op==="submit"||op==="decision")) await deliverV2Mail();
  redirect("/account?workspace=v2&result="+(response?.ok?"saved":"blocked"));
 }
