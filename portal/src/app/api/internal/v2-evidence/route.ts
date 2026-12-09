@@ -10,9 +10,9 @@ export async function GET(request:Request){
  const fail=(status:number)=>new Response("Document unavailable",{status,headers:secureHeaders});
  if(process.env.NIMENA_V2_ENABLED!=="true"||account?.aal!=="aal2"||!config||!token)return fail(403);
  const params=new URL(request.url).searchParams,id=params.get("case")||"",evidence=params.get("evidence")||"",office=params.get("office")||"",version=Number(params.get("version"));
- if(!uuid.test(id)||!uuid.test(evidence)||!Number.isSafeInteger(version)||version<1||!["secretariat","committee","committee_chair","board","board_chair","national_chair","council","council_chair"].includes(office))return fail(400);
+ if(!uuid.test(id)||!uuid.test(evidence)||!Number.isSafeInteger(version)||version<1||!["secretariat","committee","committee_chair","board","board_chair","national_chair","council","council_chair","sponsor"].includes(office))return fail(400);
  try{
- const permission=await workflowRequest("rpc/v2_review_evidence_path",{p_case:id,p_version:version,p_office:office,p_evidence:evidence});
+ const permission=await workflowRequest(office==="sponsor"?"rpc/v2_sponsor_evidence_path":"rpc/v2_review_evidence_path",office==="sponsor"?{p_case:id,p_version:version,p_evidence:evidence}:{p_case:id,p_version:version,p_office:office,p_evidence:evidence});
  if(!permission?.ok)return fail(403);
  const path=await permission.json();
  if(typeof path!=="string"||! /^[0-9a-f-]{36}\/[0-9a-f-]{36}\/[a-z_]+\/[0-9a-f-]{36}_[A-Za-z0-9_-]{1,90}\.(jpg|png|pdf)$/.test(path)||path.split("/")[1]!==id)return fail(404);
