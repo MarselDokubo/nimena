@@ -2,6 +2,7 @@
 import {currentAccount} from "@/lib/account-session";
 import {workflowRequest} from "@/lib/application-workflow";
 import {redirect} from "next/navigation";
+import {deliverV2Mail} from "@/lib/v2-mail";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const allowed=new Set(["student","graduate","associate","corporate","fellow"]);
 function field(form:FormData,key:string,max=2000){return String(form.get(key)||"").trim().slice(0,max);}
@@ -24,5 +25,6 @@ export async function v2Action(form:FormData){
  else redirect("/account?workspace=v2&result=invalid");
  }
  const response=await workflowRequest("rpc/"+name,body);
+ if(response?.ok&&(op==="submit"||op==="decision")) await deliverV2Mail();
  redirect("/account?workspace=v2&result="+(response?.ok?"saved":"blocked"));
 }
