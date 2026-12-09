@@ -2,6 +2,7 @@
 import {useRef,useState} from "react";
 import {v2UploadDocument,v2RemoveDocument} from "./v2-evidence-actions";
 import {v2Action} from "./v2-actions";
+import {testDocumentsReady} from "@/lib/v2-test-intake";
 type Doc={category:string;name:string;size:number};
 export function V2DocumentPicker({caseId,version,route,initial,categories,hasPhoto,back}:{caseId:string;version:number;route:string;initial:Doc[]|null;categories:Record<string,string>;hasPhoto:boolean;back:string}){
  const [docs,setDocs]=useState(initial||[]);
@@ -10,7 +11,7 @@ export function V2DocumentPicker({caseId,version,route,initial,categories,hasPho
  const [message,setMessage]=useState("");
  const [error,setError]=useState(false);
  const running=useRef(false);
- const ready=initial!==null&&hasPhoto&&docs.some(d=>route!=="GM1"||d.category==="academic");
+ const ready=initial!==null&&hasPhoto&&testDocumentsReady(route,docs);
  async function upload(file:File){
  if(running.current)return;
  if(!category){setError(true);setMessage("Select an evidence category first.");return;}
