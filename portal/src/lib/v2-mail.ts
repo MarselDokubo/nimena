@@ -18,7 +18,7 @@ export async function deliverV2Mail(){
  const stage=stages[j.to_stage]||"Application updated";
  const subject=action?"NIMENA — Test application requires attention":ack?"NIMENA — Test application received":"NIMENA — Test application update";
  const message=action?"An application requires your attention. Sign in using your authorized institutional account.":ack?"Your test membership application has been received.":"Your test membership application status has changed.";
- const link="https://nimena-membership-portal.vercel.app/account?workspace=v2#case-"+encodeURIComponent(j.case_id);
+ const link="https://nimena-membership-portal.vercel.app/account?workspace=v2&case="+encodeURIComponent(j.case_id);
  const text=message+"\n\nReference: "+j.reference+"\nStatus: "+stage+"\n\nView application: "+link+"\n\nThis is a controlled test notification, not an official membership decision.\n\nMembership Secretariat\nNigerian Institution of Marine Engineers and Naval Architects";
  const r=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json","Idempotency-Key":"nimena-v2/"+j.id},body:JSON.stringify({from,to:[j.email],subject,text,reply_to:"membership@nimena.org.ng"}),signal:AbortSignal.timeout(8000)});
  if(r.ok){const x=await r.json();if(typeof x.id==="string"&&x.id.length>0)provider=x.id;else error="missing_provider_id";}else error="provider_http_"+r.status;
