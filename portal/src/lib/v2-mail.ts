@@ -3,10 +3,10 @@ import {authConfig} from "@/lib/account-session";
 type MailJob={id:string;lease_token:string;email:string;reference:string;case_id:string;kind:string;to_stage:string};
 const stages:Record<string,string>={submitted:"Submitted",screening:"Secretariat screening",committee_review:"Membership Committee review",committee_chair:"Membership Committee Chairman review",board_review:"Board of Fellows review",board_chair:"Board Chairman review",national_chair:"National Chairman review",council:"Council consideration",final_list:"Final-list approval",conditions:"Approval conditions",active:"Active test membership",awaiting_information:"Awaiting information",deferred:"Deferred",declined:"Declined",withdrawn:"Withdrawn"};
 export async function deliverV2Mail(){
- const config=authConfig(),service=process.env.SUPABASE_SERVICE_ROLE_KEY,key=process.env.RESEND_API_KEY,from=process.env.NIMENA_EMAIL_FROM;
- if(process.env.NIMENA_V2_ENABLED!=="true"||!config||!service||!key||!from)return;
+ const config=authConfig(),service=process.env.SUPABASE_SECRET_KEY,key=process.env.RESEND_API_KEY,from=process.env.NIMENA_EMAIL_FROM;
+ if(process.env.NIMENA_V2_ENABLED!=="true"||!config||!service?.startsWith("sb_secret_")||!key||!from)return;
  async function rpc(name:string,body:Record<string,unknown>){
-  return fetch(config!.url+"/rest/v1/rpc/"+name,{method:"POST",headers:{apikey:service!,Authorization:"Bearer "+service,"Content-Type":"application/json"},body:JSON.stringify(body),cache:"no-store",signal:AbortSignal.timeout(8000)});
+  return fetch(config!.url+"/rest/v1/rpc/"+name,{method:"POST",headers:{apikey:service!,"Content-Type":"application/json"},body:JSON.stringify(body),cache:"no-store",signal:AbortSignal.timeout(8000)});
  }
  try{
  const claim=await rpc("v2_claim_mail",{});if(!claim.ok)return;
