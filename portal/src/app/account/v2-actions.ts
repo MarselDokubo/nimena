@@ -97,7 +97,7 @@ export async function v2Action(form:FormData){
  if(response?.ok&&(op==="submit"||op==="decision")) await deliverV2Mail();
  if(op==="read_notification")redirect("/account?workspace=v2&view=notifications&result="+(response?.ok?"saved":"blocked"));
  if(op==="create"&&!response?.ok)redirect("/account?workspace=v2&view=new&result=blocked");
- if(op==="decision")redirect("/account?workspace=v2&view=office-"+encodeURIComponent(field(form,"office",40))+"&result="+(response?.ok?"saved":"blocked"));
+ if(op==="decision")redirect("/account?workspace=v2&view=office-"+encodeURIComponent(field(form,"office",40))+(form.get("return_detail")==="1"?"&case="+id:"")+"&result="+(response?.ok?"saved":"blocked"));
  if(op==="submit")redirect("/account?workspace=v2&case="+id+"&section=review&result="+(response?.ok?"saved":"blocked"));
  redirect("/account?workspace=v2&result="+(response?.ok?"saved":"blocked"));
 }
