@@ -141,3 +141,18 @@
   background-image:none;
  }
 }
+
+
+@media print {
+ body:has(.nw-staff-review) .nw-header,
+ body:has(.nw-staff-review) .nw-hero,
+ body:has(.nw-staff-review) .nw-nav,
+ body:has(.nw-staff-review) .nw-title,
+ body:has(.nw-staff-review) .nw-notice,
+ body:has(.nw-staff-review) .nw-print-controls,
+ body:has(.nw-staff-review) a[href^="/api/internal/v2-evidence"]{display:none!important}
+ .nw:has(.nw-staff-review),.nw:has(.nw-staff-review) .nw-layout,.nw:has(.nw-staff-review) .nw-main{display:block!important;min-height:0!important;height:auto!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;background:white!important;border:0!important;box-shadow:none!important;overflow:visible!important}
+ .nw-staff-review .nw-card{border:0!important;box-shadow:none!important;margin:0 0 12pt!important;padding:0!important;background:white!important}
+ .nw-staff-review .nw-qualification,.nw-staff-review .nw-evidence-row{break-inside:avoid}
+ .nw-staff-review h2,.nw-staff-review h3{break-after:avoid}
+}
