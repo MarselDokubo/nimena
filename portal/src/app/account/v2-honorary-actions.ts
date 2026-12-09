@@ -1,6 +1,7 @@
 "use server";
 import {redirect} from "next/navigation";
-import {currentAccount} from "@/lib/account-session";
+import {cookies} from "next/headers";
+import {currentAccount,authConfig,sessionCookie} from "@/lib/account-session";
 import {workflowRequest} from "@/lib/application-workflow";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export async function honoraryAction(form:FormData){
@@ -31,4 +32,18 @@ export async function honoraryRouteAction(form:FormData){
  if(!uuid.test(id)||!Number.isSafeInteger(version)||version<1)redirect("/account?workspace=v2&result=invalid");
  const r=await workflowRequest("rpc/v2_honorary_route",{p_case:id,p_version:version,p_note:String(form.get("note")||"").trim().slice(0,2000),p_conflict_free:form.get("conflict_free")==="on"});
  redirect(back+(r?.ok?"forwarded":"honorary_document_hold"));
+}
+
+export async function honoraryUpload(form:FormData){
+ const back="/account?workspace=v2&view=honorary&result=";
+ const account=await currentAccount(),config=authConfig(),token=(await cookies()).get(sessionCookie)?.value;
+ const id=String(form.get("id")||""),category=String(form.get("category")||""),file=form.get("file");
+ const types:Record<string,string>={"application/pdf":"pdf","image/jpeg":"jpg","image/png":"png"};
+ if(process.env.NIMENA_V2_ENABLED!=="true"||!account||account.aal!=="aal2"||!config||!token||!uuid.test(id)||!["nomination_letter","nominee_profile","contribution_evidence","council_motion"].includes(category)||!(file instanceof File)||!file.size||file.size>3145728||!Object.hasOwn(types,file.type))redirect(back+"invalid");
+ const bytes=new Uint8Array(await file.arrayBuffer()),signature=file.type==="application/pdf"?[37,80,68,70,45]:file.type==="image/jpeg"?[255,216,255]:[137,80,78,71,13,10,26,10];
+ if(!signature.every((v,i)=>bytes[i]===v))redirect(back+"invalid");
+ const stem=file.name.replace(/\.[^.]*$/,"").replace(/[^A-Za-z0-9_-]/g,"_").slice(0,90)||"document",name=crypto.randomUUID()+"_"+stem+"."+types[file.type];
+ let ok=false;
+ try{const res=await fetch(config.url+"/storage/v1/object/nimena-v2-evidence/"+account.id+"/"+id+"/"+category+"/"+name,{method:"POST",headers:{apikey:config.key,Authorization:"Bearer "+token,"Content-Type":file.type,"x-upsert":"false"},body:bytes,cache:"no-store",signal:AbortSignal.timeout(20000)});ok=res.ok;}catch{}
+ redirect(back+(ok?"honorary_saved":"honorary_blocked"));
 }
