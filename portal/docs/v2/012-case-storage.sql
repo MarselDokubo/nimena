@@ -1,0 +1,7 @@
+create or replace function nimena_v2.owns_storage_case(p_path text,p_write boolean) returns boolean language sql stable security definer set search_path='' as $$ select exists(select 1 from nimena_v2.cases c join nimena_v2.test_access t on t.user_id=c.initiator_id and t.enabled where c.id::text=split_part(p_path,'/',2) and c.initiator_id=auth.uid() and split_part(p_path,'/',1)=auth.uid()::text and c.test_only and (not p_write or c.stage='draft') and exists(select 1 from public.user_roles r where r.user_id=auth.uid() and r.role='applicant' and r.revoked_at is null)) $$;
+revoke all on function nimena_v2.owns_storage_case(text,boolean) from public,anon,authenticated;
+grant execute on function nimena_v2.owns_storage_case(text,boolean) to authenticated;
+insert into storage.buckets(id,name,public,file_size_limit,allowed_mime_types) values('nimena-v2-evidence','nimena-v2-evidence',false,3145728,array['image/jpeg','image/png','application/pdf']) on conflict(id) do nothing;
+create policy v2_case_read on storage.objects for select to authenticated using(bucket_id='nimena-v2-evidence' and nimena_v2.owns_storage_case(name,false));
+create policy v2_case_upload on storage.objects for insert to authenticated with check(bucket_id='nimena-v2-evidence' and nimena_v2.owns_storage_case(name,true));
+create policy v2_case_delete on storage.objects for delete to authenticated using(bucket_id='nimena-v2-evidence' and nimena_v2.owns_storage_case(name,true));
