@@ -41,6 +41,21 @@ export async function v2Action(form:FormData){
  const r=await workflowRequest("rpc/v2_open_correction",{p_case:id,p_version:version});
  redirect("/account?workspace=v2&case="+id+"&section="+(r?.ok?"personal":"review")+"&result="+(r?.ok?"correction_opened":"blocked"));
  }
+ if(op==="record_collective"||op==="forward_collective"){
+ const back="/account?workspace=v2&view=office-committee&case="+id;
+ let r:Response|null;
+ if(op==="record_collective"){
+ const record:Record<string,unknown>={};
+ for(const k of ["meeting_reference","resolution_reference","meeting_date","evidence_reference","governance_reference","outcome","conditions","note"])record[k]=field(form,k,k==="note"||k==="conditions"?2000:300);
+ for(const k of ["participants","votes_for","votes_against","abstentions","recusals"]){const raw=field(form,k,8);if(!/^\d+$/.test(raw))redirect(back+"&result=invalid#collective-review");record[k]=Number(raw);}
+ for(const k of ["quorum_confirmed","participation_confirmed","test_only_confirmed"])record[k]=form.get(k)==="on";
+ r=await workflowRequest("rpc/v2_record_collective_test",{p_case:id,p_version:version,p_record:record,p_conflict_free:form.get("conflict_free")==="on"});
+ redirect(back+"&result="+(r?.ok?"collective_saved":"blocked")+"#collective-review");
+ }
+ r=await workflowRequest("rpc/v2_forward_collective_test",{p_case:id,p_version:version,p_note:field(form,"note"),p_conflict_free:form.get("conflict_free")==="on"});
+ if(r?.ok)await deliverV2Mail();
+ redirect(back+"&result="+(r?.ok?"collective_forwarded":"chair_blocked")+"#collective-review");
+ }
  if(op==="change_route"){
  const grade=field(form,"grade",30),route=field(form,"route",80);
  const back="/account?workspace=v2&case="+id+"&section=grade";
