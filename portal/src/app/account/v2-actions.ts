@@ -10,7 +10,9 @@ export async function v2Action(form:FormData){
  const op=field(form,"operation",30),id=field(form,"case_id",36),version=Number(form.get("version"));
  const snapshot={full_name:field(form,"full_name",200),telephone:field(form,"telephone",80),qualifications:field(form,"qualifications",8000),experience:field(form,"experience",8000),contributions:field(form,"contributions",8000)};
  let name:string,body:Record<string,unknown>;
- if(op==="create"){
+ if(op==="read_notification"){
+ const nid=field(form,"notification_id",36);if(!uuid.test(nid))redirect("/account?workspace=v2&result=invalid");name="v2_read_notification";body={p_id:nid};
+ }else if(op==="create"){
  const grade=field(form,"grade",30),route=field(form,"route",80);
  if(!allowed.has(grade)||!route||!snapshot.full_name)redirect("/account?workspace=v2&result=invalid");
  name="v2_create_draft";body={p_grade:grade,p_route:route,p_snapshot:snapshot};
