@@ -71,3 +71,35 @@ export async function v2RemovePassport(id:string,name:string):Promise<{error:str
  return {error:""};
  }catch{return {error:"Could not remove photograph. Please retry."};}
 }
+
+export async function v2UploadDocument(form:FormData):Promise<{error:string;document?:{category:string;name:string;size:number}}> {
+ const session=await evidenceSession(),id=String(form.get("case_id")||""),category=String(form.get("category")||""),file=form.get("file");
+ if(!session||!uuid.test(id))return {error:"Your session has expired. Sign in again."};
+ if(!Object.hasOwn(categories,category))return {error:"Select an evidence category first."};
+ const types:Record<string,string>={"application/pdf":"pdf","image/jpeg":"jpg","image/png":"png"};
+ if(!(file instanceof File)||!file.size||file.size>3145728||!Object.hasOwn(types,file.type))return {error:"Choose a PDF, JPG or PNG file of up to 3 MB."};
+ const bytes=new Uint8Array(await file.arrayBuffer());
+ const signature=file.type==="application/pdf"?[37,80,68,70,45]:file.type==="image/jpeg"?[255,216,255]:[137,80,78,71,13,10,26,10];
+ if(!signature.every((v,i)=>bytes[i]===v))return {error:"The file does not match its declared format."};
+ const files=await v2Files(id);
+ if(!files)return {error:"Document storage is temporarily unavailable."};
+ if(files.filter(f=>f.category!=="passport").length>=20)return {error:"Maximum of 20 supporting documents reached."};
+ const stem=file.name.replace(/\.[^.]*$/,"").replace(/[^A-Za-z0-9_-]/g,"_").slice(0,90)||"document";
+ const name=crypto.randomUUID()+"_"+stem+"."+types[file.type];
+ try{
+ const res=await fetch(session.base+"/object/"+bucket+"/"+session.account.id+"/"+id+"/"+category+"/"+name,{method:"POST",headers:{...session.headers,"Content-Type":file.type,"x-upsert":"false"},body:bytes,cache:"no-store",signal:AbortSignal.timeout(20000)});
+ if(!res.ok)return {error:"Document upload failed. Please try again."};
+ return {error:"",document:{category,name,size:file.size}};
+ }catch{return {error:"Upload could not be confirmed. Refresh to check your document list before retrying."};}
+}
+export async function v2RemoveDocument(id:string,category:string,name:string):Promise<{error:string}>{
+ const session=await evidenceSession();
+ if(!session||!uuid.test(id)||!Object.hasOwn(categories,category)||!safeObjectName(name))return {error:"Invalid document or expired session."};
+ try{
+ const res=await fetch(session.base+"/object/"+bucket,{method:"DELETE",headers:{...session.headers,"Content-Type":"application/json"},body:JSON.stringify({prefixes:[session.account.id+"/"+id+"/"+category+"/"+name]}),cache:"no-store",signal:AbortSignal.timeout(10000)});
+ if(!res.ok)return {error:"Document could not be removed."};
+ const files=await v2Files(id);
+ if(!files||files.some(f=>f.category===category&&f.name===name))return {error:"Removal could not be confirmed."};
+ return {error:""};
+ }catch{return {error:"Document removal failed. Please retry."};}
+}
