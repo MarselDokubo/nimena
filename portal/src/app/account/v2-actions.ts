@@ -76,5 +76,6 @@ export async function v2Action(form:FormData){
  const response=await workflowRequest("rpc/"+name,body);
  if(op==="create"&&response?.ok){const created=await response.json();if(typeof created==="string"&&uuid.test(created))redirect("/account?workspace=v2&case="+created+"&section=personal&result=saved");}
  if(response?.ok&&(op==="submit"||op==="decision")) await deliverV2Mail();
+ if(op==="submit")redirect("/account?workspace=v2&case="+id+"&section=review&result="+(response?.ok?"saved":"blocked"));
  redirect("/account?workspace=v2&result="+(response?.ok?"saved":"blocked"));
 }
