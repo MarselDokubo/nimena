@@ -39,6 +39,6 @@ export async function V2ApplicationForm({c,section,email}:{c:DraftCase;section?:
  <form action={v2Action} key={active}>
  <input type="hidden" name="operation" value="save"/><input type="hidden" name="case_id" value={c.id}/><input type="hidden" name="version" value={c.version}/><input type="hidden" name="section" value={active}/>
  {active==="personal"?<PersonalProfile initial={profile} telephone={String(s.telephone||"")} email={email} legacy={String(s.full_name||"")}/>:active==="qualifications"?<QualificationEditor initial={rows<Qualification>("qualification_records")} legacy=""/>:active==="experience"?<ExperienceEditor initial={rows<Experience>("experience_records")} legacy=""/>:active==="contributions"?<label className="nw-outlined-field"><span className="nw-field-caption">Publications and institutional contributions</span><textarea name="contributions" rows={5} maxLength={8000} defaultValue={String(s.contributions||"")}/></label>:<BackgroundEditor section={active as BackgroundKey} initial={rows<RecordFields>(backgroundSchemas[active as BackgroundKey].column)}/>}
- <div className="nw-save" style={{marginTop:28}}><a href={index>0?draftHref(c.id,steps[index-1]):"/account?workspace=v2#applications"}>Back</a><button className="nw-primary" type="submit">Continue →</button></div></form></>}
+ <div className="nw-save" style={{marginTop:28}}><a href={index>0?draftHref(c.id,steps[index-1]):"/account?workspace=v2&view=applications"}>Back</a><button className="nw-primary" type="submit">Continue →</button></div></form></>}
  </section></div>;
 }
