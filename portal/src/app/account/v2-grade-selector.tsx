@@ -1,9 +1,9 @@
 "use client";
 import {useState} from "react";
 import type {Grade,Route,Rule} from "@/lib/membership-policy";
-export function V2GradeSelector({grades,routes,rules}:{grades:Grade[];routes:Route[];rules:Rule[]}){
- const [grade,setGrade]=useState("");
- const [route,setRoute]=useState("");
+export function V2GradeSelector({grades,routes,rules,initialGrade="",initialRoute=""}:{grades:Grade[];routes:Route[];rules:Rule[];initialGrade?:string;initialRoute?:string}){
+ const [grade,setGrade]=useState(initialGrade);
+ const [route,setRoute]=useState(initialRoute);
  const choices=routes.filter(r=>r.grade_code===grade);
  const chosen=choices.find(r=>r.code===route);
  return <><div className="nw-fields" style={{rowGap:24,columnGap:20,marginTop:20,marginBottom:24}}>
