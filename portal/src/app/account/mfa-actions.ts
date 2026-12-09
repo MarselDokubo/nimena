@@ -2,7 +2,7 @@
 import {cookies} from "next/headers";
 import {redirect} from "next/navigation";
 import {authConfig,currentAccount,sessionCookie} from "@/lib/account-session";
-const staffRoles=["membership_officer","committee_reviewer","council_approver","finance_officer","system_admin"];
+const staffRoles=["membership_officer","committee_reviewer","council_approver","finance_officer","system_admin","member"];
 async function authRequest(path:string,body:Record<string,unknown>){
  const config=authConfig(),token=(await cookies()).get(sessionCookie)?.value;
  if(!config||!token)return null;
@@ -18,7 +18,7 @@ export async function enrollMFA(_prev:MFAState,_form:FormData):Promise<MFAState>
 }
 export async function verifyMFA(_prev:{error:string},form:FormData):Promise<{error:string}>{
  const account=await currentAccount();
- if(!account||!account.roles.some(r=>staffRoles.includes(r)))return {error:"Staff session required."};
+ if(!account||!account.roles.some(r=>staffRoles.includes(r)))return {error:"Authorized staff or member session required."};
  const factor=String(form.get("factor")||""),code=String(form.get("code")||"").trim();
  if(!/^[0-9a-f-]{36}$/i.test(factor)||!/^\d{6}$/.test(code))return {error:"Enter the six-digit authenticator code."};
  const challenge=await authRequest("factors/"+factor+"/challenge",{});
