@@ -72,6 +72,14 @@ export async function v2Action(form:FormData){
  if(r?.ok)await deliverV2Mail();
  redirect(back+"&result="+(r?.ok?"collective_forwarded":"chair_blocked")+"#collective-review");
  }
+ if(op==="test_finance"||op==="activate_test_member"){
+ const back="/account?workspace=v2&view=office-"+(op==="test_finance"?"finance":"secretariat")+"&case="+id;
+ let r:Response|null;
+ if(op==="test_finance")r=await workflowRequest("rpc/v2_confirm_test_finance",{p_case:id,p_version:version,p_no_real_payment:form.get("no_real_payment")==="on",p_note:field(form,"note"),p_conflict_free:form.get("conflict_free")==="on"});
+ else r=await workflowRequest("rpc/v2_activate_test_member",{p_case:id,p_version:version,p_date:field(form,"effective_date",10),p_conditions_checked:form.get("conditions_checked")==="on",p_note:field(form,"note"),p_conflict_free:form.get("conflict_free")==="on"});
+ if(r?.ok&&op==="activate_test_member")await deliverV2Mail();
+ redirect(back+"&result="+(r?.ok?(op==="test_finance"?"finance_cleared":"test_activated"):"blocked"));
+ }
  if(op==="change_route"){
  const grade=field(form,"grade",30),route=field(form,"route",80);
  const back="/account?workspace=v2&case="+id+"&section=grade";
