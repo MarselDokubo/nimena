@@ -16,6 +16,13 @@ export async function v2Action(form:FormData){
  const op=field(form,"operation",30),id=field(form,"case_id",36),version=Number(form.get("version"));
  const snapshot={full_name:field(form,"full_name",200),telephone:field(form,"telephone",80),qualifications:field(form,"qualifications",8000),experience:field(form,"experience",8000),contributions:field(form,"contributions",8000)};
  let name:string,body:Record<string,unknown>;
+ if(op==="prepare_final_list"){
+ const ids=form.getAll("list_case").map(String);const back="/account?workspace=v2&view=office-council";
+ if(!ids.length||ids.length>100||ids.some(x=>!uuid.test(x)))redirect(back+"&result=invalid");
+ const r=await workflowRequest("rpc/v2_prepare_test_final_list",{p_cases:ids,p_conflict_free:form.get("conflict_free")==="on"});
+ if(r?.ok)await deliverV2Mail();
+ redirect(back+"&result="+(r?.ok?"list_prepared":"list_blocked"));
+ }
  if(op==="read_notification"){
  const nid=field(form,"notification_id",36);if(!uuid.test(nid))redirect("/account?workspace=v2&result=invalid");name="v2_read_notification";body={p_id:nid};
  }else if(op==="create"){
@@ -41,16 +48,25 @@ export async function v2Action(form:FormData){
  const r=await workflowRequest("rpc/v2_open_correction",{p_case:id,p_version:version});
  redirect("/account?workspace=v2&case="+id+"&section="+(r?.ok?"personal":"review")+"&result="+(r?.ok?"correction_opened":"blocked"));
  }
- if(op==="record_collective"||op==="forward_collective"){
- const back="/account?workspace=v2&view=office-committee&case="+id;
+ if(op==="approve_test_list"){
+ const lid=field(form,"list_id",36),lv=Number(form.get("list_version"));
+ const back="/account?workspace=v2&view=office-council_chair&case="+id;
+ if(!uuid.test(lid)||!Number.isInteger(lv)||lv<1)redirect(back+"&result=invalid");
+ const r=await workflowRequest("rpc/v2_approve_test_list",{p_list:lid,p_version:lv,p_note:field(form,"note"),p_conflict_free:form.get("conflict_free")==="on"});
+ if(r?.ok)await deliverV2Mail();
+ redirect(back+"&result="+(r?.ok?"list_approved":"blocked")+"#final-list");
+ }
+ if(op==="record_collective"||op==="forward_collective"||op==="record_council"){
+ const back="/account?workspace=v2&view=office-"+(op==="record_council"?"council":"committee")+"&case="+id;
  let r:Response|null;
- if(op==="record_collective"){
+ if(op==="record_collective"||op==="record_council"){
  const record:Record<string,unknown>={};
  for(const k of ["meeting_reference","resolution_reference","meeting_date","evidence_reference","governance_reference","outcome","conditions","note"])record[k]=field(form,k,k==="note"||k==="conditions"?2000:300);
  for(const k of ["participants","votes_for","votes_against","abstentions","recusals"]){const raw=field(form,k,8);if(!/^\d+$/.test(raw))redirect(back+"&result=invalid#collective-review");record[k]=Number(raw);}
  for(const k of ["quorum_confirmed","participation_confirmed","test_only_confirmed"])record[k]=form.get(k)==="on";
- r=await workflowRequest("rpc/v2_record_collective_test",{p_case:id,p_version:version,p_record:record,p_conflict_free:form.get("conflict_free")==="on"});
- redirect(back+"&result="+(r?.ok?"collective_saved":"blocked")+"#collective-review");
+ r=await workflowRequest(op==="record_council"?"rpc/v2_record_test_council":"rpc/v2_record_collective_test",{p_case:id,p_version:version,p_record:record,p_conflict_free:form.get("conflict_free")==="on"});
+ if(r?.ok&&op==="record_council")await deliverV2Mail();
+ redirect(back+"&result="+(r?.ok?(op==="record_council"?"council_saved":"collective_saved"):"blocked")+"#collective-review");
  }
  r=await workflowRequest("rpc/v2_forward_collective_test",{p_case:id,p_version:version,p_note:field(form,"note"),p_conflict_free:form.get("conflict_free")==="on"});
  if(r?.ok)await deliverV2Mail();
