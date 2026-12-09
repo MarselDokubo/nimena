@@ -4,6 +4,7 @@ import {workflowRequest} from "@/lib/application-workflow";
 import {redirect} from "next/navigation";
 import {deliverV2Mail} from "@/lib/v2-mail";
 import {v2Files} from "./v2-evidence-actions";
+import {testDocumentsReady} from "@/lib/v2-test-intake";
 import {academicFields,canonicalAcademicValue} from "@/lib/academic-catalog";
 import {backgroundSchemas,validateBackground,validDate} from "@/lib/application-background";
 import type {BackgroundKey} from "@/lib/application-background";
@@ -97,7 +98,7 @@ export async function v2Action(form:FormData){
  if(["maritime","sea"].includes(section)&&!["GM2","CM3"].includes(draft.route))invalid();
  const k=section as BackgroundKey;const parsed=validateBackground(k,form.get("background_records"));if(parsed.error)invalid();patch={[backgroundSchemas[k].column]:parsed.records};
  }else if(section==="contributions"){patch={contributions:snapshot.contributions};}
- else if(section==="documents"){const files=await v2Files(id);if(!files?.some(f=>f.category==="passport")||!files?.some(f=>f.category!=="passport"&&(draft.route!=="GM1"||f.category==="academic")))invalid();}
+ else if(section==="documents"){const files=await v2Files(id);if(!files?.some(f=>f.category==="passport")||!testDocumentsReady(draft.route,files||[]))invalid();}
  else {invalid();}
  const next={...old,...patch,completed_sections:[...new Set([...completed,section])]};
  name="v2_save_draft";body={p_case:id,p_version:version,p_snapshot:next};
