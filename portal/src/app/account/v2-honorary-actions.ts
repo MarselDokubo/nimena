@@ -2,6 +2,7 @@
 import {redirect} from "next/navigation";
 import {cookies} from "next/headers";
 import {currentAccount,authConfig,sessionCookie} from "@/lib/account-session";
+import {scanHonoraryEvidence} from "@/lib/v2-malware-scanner";
 import {workflowRequest} from "@/lib/application-workflow";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export async function honoraryAction(form:FormData){
@@ -46,4 +47,17 @@ export async function honoraryUpload(form:FormData){
  let ok=false;
  try{const res=await fetch(config.url+"/storage/v1/object/nimena-v2-evidence/"+account.id+"/"+id+"/"+category+"/"+name,{method:"POST",headers:{apikey:config.key,Authorization:"Bearer "+token,"Content-Type":file.type,"x-upsert":"false"},body:bytes,cache:"no-store",signal:AbortSignal.timeout(20000)});ok=res.ok;}catch{}
  redirect(back+(ok?"honorary_saved":"honorary_blocked"));
+}
+
+export async function honoraryDocumentAction(form:FormData){
+ const id=String(form.get("id")||""),version=Number(form.get("version")),evidence=String(form.get("evidence")||""),op=String(form.get("operation")||"");
+ const back="/account?workspace=v2&view=office-secretariat&case="+encodeURIComponent(id)+"&result=";
+ if(process.env.NIMENA_V2_ENABLED!=="true"||!await currentAccount())redirect("/");
+ if(!uuid.test(id)||!uuid.test(evidence)||!Number.isSafeInteger(version)||version<1)redirect("/account?workspace=v2&result=invalid");
+ if(op==="scan"){const result=await scanHonoraryEvidence(id,version,evidence);redirect(back+"honorary_scan_"+result);}
+ if(op==="verify"){
+ const r=await workflowRequest("rpc/v2_honorary_verify_evidence",{p_case:id,p_version:version,p_evidence:evidence,p_reference:String(form.get("reference")||"").trim().slice(0,500),p_note:String(form.get("note")||"").trim().slice(0,2000),p_conflict_free:form.get("conflict_free")==="on"});
+ redirect(back+(r?.ok?"honorary_document_verified":"honorary_document_hold"));
+ }
+ redirect(back+"invalid");
 }
