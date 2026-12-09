@@ -36,6 +36,10 @@ export async function v2Action(form:FormData){
  if(r?.ok)await deliverV2Mail();
  redirect(back+"&result="+(r?.ok?"forwarded":"blocked")+"#screening-decision");
  }
+ if(op==="open_correction"){
+ const r=await workflowRequest("rpc/v2_open_correction",{p_case:id,p_version:version});
+ redirect("/account?workspace=v2&case="+id+"&section="+(r?.ok?"personal":"review")+"&result="+(r?.ok?"correction_opened":"blocked"));
+ }
  if(op==="change_route"){
  const grade=field(form,"grade",30),route=field(form,"route",80);
  const back="/account?workspace=v2&case="+id+"&section=grade";
