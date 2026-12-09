@@ -14,11 +14,11 @@ export async function deliverV2Mail(){
  await Promise.all(jobs.map(async j=>{
  let provider:string|null=null,error:string|null=null;
  try{
- const action=j.kind==="action_required",ack=j.kind==="application_submitted";
+ const action=j.kind==="action_required",ack=j.kind==="application_submitted",sponsor=j.kind==="sponsor_request",sponsorUpdate=j.kind==="sponsor_status_changed";
  const stage=stages[j.to_stage]||"Application updated";
- const subject=action?"NIMENA — Test application requires attention":ack?"NIMENA — Test application received":"NIMENA — Test application update";
- const message=action?"An application requires your attention. Sign in using your authorized institutional account.":ack?"Your test membership application has been received.":"Your test membership application status has changed.";
- const link="https://nimena-membership-portal.vercel.app/account?workspace=v2&case="+encodeURIComponent(j.case_id);
+ const subject=sponsor?"NIMENA — Test sponsorship request":sponsorUpdate?"NIMENA — Test sponsorship update":action?"NIMENA — Test application requires attention":ack?"NIMENA — Test application received":"NIMENA — Test application update";
+ const message=sponsor?"A test membership application requests your sponsorship. Sign in to your own account, complete MFA and review the assigned application before responding.":sponsorUpdate?"A sponsor has responded to your test application. Sign in to check sponsorship status.":action?"An application requires your attention. Sign in using your authorized institutional account.":ack?"Your test membership application has been received.":"Your test membership application status has changed.";
+ const link="https://nimena-membership-portal.vercel.app/account?workspace=v2&"+(sponsor?"view=sponsors&":"")+"case="+encodeURIComponent(j.case_id);
  const text=message+"\n\nReference: "+j.reference+"\nStatus: "+stage+"\n\nView application: "+link+"\n\nThis is a controlled test notification, not an official membership decision.\n\nMembership Secretariat\nNigerian Institution of Marine Engineers and Naval Architects";
  const r=await fetch("https://api.resend.com/emails",{method:"POST",headers:{Authorization:"Bearer "+key,"Content-Type":"application/json","Idempotency-Key":"nimena-v2/"+j.id},body:JSON.stringify({from,to:[j.email],subject,text,reply_to:"membership@nimena.org.ng"}),signal:AbortSignal.timeout(8000)});
  if(r.ok){const x=await r.json();if(typeof x.id==="string"&&x.id.length>0)provider=x.id;else error="missing_provider_id";}else error="provider_http_"+r.status;
