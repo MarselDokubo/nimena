@@ -4,6 +4,7 @@ import {workflowRequest} from "@/lib/application-workflow";
 import {redirect} from "next/navigation";
 import {deliverV2Mail} from "@/lib/v2-mail";
 import {v2Files} from "./v2-evidence-actions";
+import {academicFields,canonicalAcademicValue} from "@/lib/academic-catalog";
 import {backgroundSchemas,validateBackground,validDate} from "@/lib/application-background";
 import type {BackgroundKey} from "@/lib/application-background";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -51,6 +52,14 @@ export async function v2Action(form:FormData){
  for(const [k,max] of Object.entries(limits)){const v=row[k];if(typeof v!=="string"||v.length>max)invalid();record[k]=String(v).trim();}
  if(section==="qualifications"){
  if(!record.institution||!record.qualification||!record.discipline||!["awarded","in_progress"].includes(String(record.status)))invalid();
+ const review:string[]=[];
+ for(const k of academicFields){
+ const canonical=canonicalAcademicValue(k,String(record[k]));
+ if(canonical)record[k]=canonical;
+ else{if(!Array.isArray(row.catalog_review_fields)||!row.catalog_review_fields.includes(k))invalid();review.push(k);}
+ }
+ record.catalog_review_fields=review;
+ 
  if(record.status==="awarded"&&(!/^\d{4}$/.test(String(record.award_year))||Number(record.award_year)<1900||Number(record.award_year)>new Date().getFullYear()))invalid();
  if(record.status==="in_progress")record.award_year="";
  }else{
