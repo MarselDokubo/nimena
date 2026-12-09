@@ -99,18 +99,7 @@ begin
  insert into nimena_v2.cases(id,applicant_id,initiator_id,grade,route,intake,stage,version,test_only) values(h.id,null,h.initiator_id,'honorary','HF1',h.pathway,'screening',h.version,true) returning id into cid;
  insert into nimena_v2.versions(case_id,version,snapshot,submitted_at,declaration) values(cid,h.version,jsonb_build_object('full_name',h.package->>'nominee_name','honorary_package',h.package,'nomination_reference',h.reference,'honorary_screening',clean),h.submitted_at,'Controlled nomination only; nominee is not the applicant.');
  if not (array['nomination_letter','nominee_profile','contribution_evidence'] <@ nimena_v2.honorary_uploaded_categories(h.id,h.initiator_id)) or (h.pathway='council_led' and not ('council_motion'=any(nimena_v2.honorary_uploaded_categories(h.id,h.initiator_id)))) then raise exception 'Required private nomination files missing';end if;
- insert into nimena_v2.evidence(case_id,version,category,object_path,scan_state) select cid,h.version,split_part(o.name,'/',3),o.name,'pending' from storage.objects o where o.bucket_id='nimena-v2-evidence' and split_part(o.name,'/',1)=h.initiator_id::text and split_part(o.name,'/',2)=h.id::text and split_part(o.name,'/',3) in ('nomination_letter','nominee_profile','contribution_evidence','council_motion') and cardinality(string_to_array(o.name,'/'))=4 and split_part(o.name,'/',4) ~ '^[0-9a-f-]{36}_[A-Za-z0-9_-]{1,90}[.](jpg|png|pdf)
- update nimena_v2.honorary_intake set shared_case_id=cid,screening_actor=actor,screening_review=clean where id=h.id;
- insert into nimena_v2.recusal(case_id,actor_id,reason) select cid,d.user_id,'Nomination participant cannot act as independent institutional reviewer' from nimena_v2.honorary_nominators n join nimena_v2.directory d on d.person_id=n.person_id where n.nomination_id=h.id and n.version=h.version on conflict do nothing;
- insert into nimena_v2.clearances(case_id,version,kind,verified_by,authority,details) values
- (cid,h.version,'intake',actor,'Controlled Honorary nomination intake; no institutional verification',jsonb_build_object('test_only',true,'nomination_id',h.id)),
- (cid,h.version,'initial_finance',actor,'No nomination processing fee; controlled intake only',jsonb_build_object('test_only',true,'no_initial_fee',true)),
- (cid,h.version,'nomination',actor,'Controlled nomination authority review; not conferment',clean);
- insert into nimena_v2.events(case_id,version,actor_id,office,action,from_stage,to_stage,note,authority) values(cid,h.version,actor,'secretariat','honorary_screening_recorded','submitted','screening',btrim(p_review->>'note'),jsonb_build_object('test_only',true,'document_verification_pending',true));
- insert into nimena_v2.operations_audit(actor_id,action,details) values(actor,'honorary_shared_case_created',jsonb_build_object('case_id',cid,'version',h.version,'test_only',true));
- return cid;
-end $function$
-;
+ insert into nimena_v2.evidence(case_id,version,category,object_path,scan_state) select cid,h.version,split_part(o.name,'/',3),o.name,'pending' from storage.objects o where o.bucket_id='nimena-v2-evidence' and split_part(o.name,'/',1)=h.initiator_id::text and split_part(o.name,'/',2)=h.id::text and split_part(o.name,'/',3) in ('nomination_letter','nominee_profile','contribution_evidence','council_motion') and cardinality(string_to_array(o.name,'/'))=4 and split_part(o.name,'/',4) ~ '^[0-9a-f-]{36}_[A-Za-z0-9_-]{1,90}[.](jpg|png|pdf)$';
  insert into nimena_v2.assignments(case_id,office,user_id) values(cid,'secretariat',actor);
  update nimena_v2.honorary_intake set shared_case_id=cid,screening_actor=actor,screening_review=clean where id=h.id;
  insert into nimena_v2.recusal(case_id,actor_id,reason) select cid,d.user_id,'Nomination participant cannot act as independent institutional reviewer' from nimena_v2.honorary_nominators n join nimena_v2.directory d on d.person_id=n.person_id where n.nomination_id=h.id and n.version=h.version on conflict do nothing;
