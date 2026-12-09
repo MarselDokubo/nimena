@@ -22,6 +22,7 @@ export async function v2Action(form:FormData){
  name="v2_create_draft";body={p_grade:grade,p_route:route,p_snapshot:{...snapshot,completed_sections:["grade"]}};
  }else{
  if(!uuid.test(id)||!Number.isInteger(version)||version<1)redirect("/account?workspace=v2&result=invalid");
+ if(op==="discard"){const r=await workflowRequest("rpc/v2_discard_draft",{p_case:id,p_version:version});redirect("/account?workspace=v2&view=applications&result="+(r?.ok?"discarded":"blocked"));}
  if(op==="save"){
  const section=field(form,"section",40);
  const result=await workflowRequest("rpc/v2_dashboard",{});
@@ -78,6 +79,9 @@ export async function v2Action(form:FormData){
  const response=await workflowRequest("rpc/"+name,body);
  if(op==="create"&&response?.ok){const created=await response.json();if(typeof created==="string"&&uuid.test(created))redirect("/account?workspace=v2&case="+created+"&section=personal&result=saved");}
  if(response?.ok&&(op==="submit"||op==="decision")) await deliverV2Mail();
+ if(op==="read_notification")redirect("/account?workspace=v2&view=notifications&result="+(response?.ok?"saved":"blocked"));
+ if(op==="create"&&!response?.ok)redirect("/account?workspace=v2&view=new&result=blocked");
+ if(op==="decision")redirect("/account?workspace=v2&view=office-"+encodeURIComponent(field(form,"office",40))+"&result="+(response?.ok?"saved":"blocked"));
  if(op==="submit")redirect("/account?workspace=v2&case="+id+"&section=review&result="+(response?.ok?"saved":"blocked"));
  redirect("/account?workspace=v2&result="+(response?.ok?"saved":"blocked"));
 }
