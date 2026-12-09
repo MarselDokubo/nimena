@@ -23,6 +23,19 @@ export async function v2Action(form:FormData){
  name="v2_create_draft";body={p_grade:grade,p_route:route,p_snapshot:{...snapshot,completed_sections:["grade"]}};
  }else{
  if(!uuid.test(id)||!Number.isInteger(version)||version<1)redirect("/account?workspace=v2&result=invalid");
+ if(op==="assess_document"||op==="complete_screening"){
+ const back="/account?workspace=v2&view=office-secretariat&case="+id;
+ let r:Response|null;
+ if(op==="assess_document"){
+ const evidence=field(form,"evidence_id",36),outcome=field(form,"outcome",40);
+ if(!uuid.test(evidence)||!["accepted_for_test","needs_information"].includes(outcome))redirect(back+"&result=invalid#supporting-documents");
+ r=await workflowRequest("rpc/v2_assess_test_document",{p_case:id,p_version:version,p_evidence:evidence,p_outcome:outcome,p_note:field(form,"note"),p_conflict_free:form.get("conflict_free")==="on"});
+ redirect(back+"&result="+(r?.ok?"document_assessed":"blocked")+"#supporting-documents");
+ }
+ r=await workflowRequest("rpc/v2_complete_test_screening",{p_case:id,p_version:version,p_complete:form.get("complete")==="on",p_route_checked:form.get("route_checked")==="on",p_note:field(form,"note"),p_conflict_free:form.get("conflict_free")==="on"});
+ if(r?.ok)await deliverV2Mail();
+ redirect(back+"&result="+(r?.ok?"forwarded":"blocked")+"#screening-decision");
+ }
  if(op==="change_route"){
  const grade=field(form,"grade",30),route=field(form,"route",80);
  const back="/account?workspace=v2&case="+id+"&section=grade";
