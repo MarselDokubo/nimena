@@ -57,7 +57,7 @@ export async function v2Action(form:FormData){
  redirect(back+"&result="+(r?.ok?"list_approved":"blocked")+"#final-list");
  }
  if(op==="record_collective"||op==="forward_collective"||op==="record_council"){
- const back="/account?workspace=v2&view=office-"+(op==="record_council"?"council":"committee")+"&case="+id;
+ const back="/account?workspace=v2&view=office-"+(op==="record_council"?"council":field(form,"office",40)==="board"?"board":"committee")+"&case="+id;
  let r:Response|null;
  if(op==="record_collective"||op==="record_council"){
  const record:Record<string,unknown>={};
@@ -136,13 +136,15 @@ export async function v2Action(form:FormData){
  }else if(Object.hasOwn(backgroundSchemas,section)){
  if(["maritime","sea"].includes(section)&&!["GM2","CM3"].includes(draft.route))invalid();
  const k=section as BackgroundKey;const parsed=validateBackground(k,form.get("background_records"));if(parsed.error)invalid();patch={[backgroundSchemas[k].column]:parsed.records};
+ }else if(section==="fellowship"){
+ if(draft.route!=="F1")invalid();let records:unknown;try{records=JSON.parse(String(form.get("fellowship_records")||""))}catch{invalid();}if(!records||typeof records!=="object"||Array.isArray(records)||JSON.stringify(records).length>65000)invalid();patch={fellowship_records:records};
  }else if(section==="contributions"){patch={contributions:snapshot.contributions};}
  else if(section==="documents"){const files=await v2Files(id);if(!files?.some(f=>f.category==="passport")||!testDocumentsReady(draft.route,files||[]))invalid();}
  else {invalid();}
  const next={...old,...patch,completed_sections:[...new Set([...completed,section])]};
  name="v2_save_draft";body={p_case:id,p_version:version,p_snapshot:next};
  const saved=await workflowRequest("rpc/"+name,body);
- const steps=["personal","qualifications","experience","memberships","registrations",...(["GM2","CM3"].includes(draft.route)?["maritime","sea"]:[]),"contributions","documents","review"];
+ const steps=["personal","qualifications","experience","memberships","registrations",...(["GM2","CM3"].includes(draft.route)?["maritime","sea"]:[]),"contributions",...(draft.route==="F1"?["fellowship"]:[]),"documents","review"];
  redirect("/account?workspace=v2&case="+id+"&section="+(saved?.ok?steps[steps.indexOf(section)+1]||"review":section)+"&result="+(saved?.ok?"saved":"blocked"));
  }
  else if(op==="submit"){if(form.get("declaration")!=="on")redirect("/account?workspace=v2&result=invalid");name="v2_submit_draft";body={p_case:id,p_version:version,p_declaration:"I affirm that the information provided is complete and accurate."};}
