@@ -15,8 +15,8 @@ export async function v2Action(form:FormData){
  const nid=field(form,"notification_id",36);if(!uuid.test(nid))redirect("/account?workspace=v2&result=invalid");name="v2_read_notification";body={p_id:nid};
  }else if(op==="create"){
  const grade=field(form,"grade",30),route=field(form,"route",80);
- if(!allowed.has(grade)||!route||!snapshot.full_name)redirect("/account?workspace=v2&result=invalid");
- name="v2_create_draft";body={p_grade:grade,p_route:route,p_snapshot:snapshot};
+ if(!allowed.has(grade)||!route)redirect("/account?workspace=v2&result=invalid");
+ name="v2_create_draft";body={p_grade:grade,p_route:route,p_snapshot:{...snapshot,completed_sections:["grade"]}};
  }else{
  if(!uuid.test(id)||!Number.isInteger(version)||version<1)redirect("/account?workspace=v2&result=invalid");
  if(op==="save"){name="v2_save_draft";body={p_case:id,p_version:version,p_snapshot:snapshot};}
