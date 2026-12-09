@@ -1,0 +1,8 @@
+import {workflowRequest} from "@/lib/application-workflow";
+import {paystackTestKey} from "@/lib/v2-paystack";
+import {v2TestPayment} from "./v2-payment-actions";
+export async function V2PaymentPanel({id,version}:{id:string;version:number}){
+ const r=await workflowRequest("rpc/v2_paystack_test_status",{p_case:id,p_version:version});if(!r?.ok)return null;
+ const p=await r.json(),configured=!!paystackTestKey();
+ return <section className="nw-card nw-print-controls"><h2>Paystack test checkout</h2><p>Sandbox transaction — ₦100 demonstration amount only. This is not an approved membership tariff, invoice, receipt or payment clearance. No real money is collected.</p>{!configured?<p>Awaiting Paystack test API configuration.</p>:<><p>Status: {p?.state==="verified"?"Test transaction verified by Paystack":p?.state==="reversed"?"Reversed":p?.state==="ready"?"Awaiting payment":p?.state==="initializing"?"Initializing":"Not paid"}</p>{p?.reference&&<p style={{overflowWrap:"anywhere"}}>Test reference: {p.reference}</p>}{p?.state==="verified"&&<p>Verified: {new Date(p.verified_at).toLocaleString("en-GB",{timeZone:"Africa/Lagos"})} WAT</p>}<div style={{display:"flex",gap:12,flexWrap:"wrap"}}>{p?.state!=="verified"&&p?.state!=="initializing"&&<form action={v2TestPayment}><input type="hidden" name="case_id" value={id}/><input type="hidden" name="version" value={version}/><button className="nw-primary">Open Paystack test checkout</button></form>}{p?.reference&&<form action={v2TestPayment}><input type="hidden" name="case_id" value={id}/><input type="hidden" name="version" value={version}/><input type="hidden" name="operation" value="verify"/><button className="nw-secondary">Check transaction status</button></form>}</div></>}</section>;
+}
