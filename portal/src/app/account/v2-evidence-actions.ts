@@ -42,3 +42,32 @@ export async function v2Remove(form:FormData){
  let ok=false;try{const res=await fetch(session.base+"/object/"+bucket,{method:"DELETE",headers:{...session.headers,"Content-Type":"application/json"},body:JSON.stringify({prefixes:[session.account.id+"/"+id+"/"+category+"/"+name]}),cache:"no-store",signal:AbortSignal.timeout(10000)});ok=res.ok;}catch{}
  redirect(pathFor(id,category==="passport"?"personal":"documents")+"&result="+(ok?"saved":"blocked"));
 }
+
+export async function v2UploadPassport(form:FormData):Promise<{error:string;photo?:{name:string;src:string}}> {
+ const session=await evidenceSession(),id=String(form.get("case_id")||""),file=form.get("file");
+ if(!session||!uuid.test(id))return {error:"Your session has expired. Sign in again."};
+ if(!(file instanceof File)||!file.size||file.size>3145728||!["image/jpeg","image/png"].includes(file.type))return {error:"Choose a JPG or PNG photograph of up to 3 MB."};
+ const bytes=new Uint8Array(await file.arrayBuffer()),jpg=file.type==="image/jpeg";
+ if(!(jpg?[255,216,255]:[137,80,78,71,13,10,26,10]).every((v,i)=>bytes[i]===v))return {error:"The selected file does not match its image format."};
+ const files=await v2Files(id);
+ if(!files)return {error:"Photograph storage is temporarily unavailable."};
+ if(files.some(f=>f.category==="passport"))return {error:"A photograph already exists. Remove it before uploading another."};
+ const name=crypto.randomUUID()+"_portrait."+(jpg?"jpg":"png");
+ try{
+ const res=await fetch(session.base+"/object/"+bucket+"/"+session.account.id+"/"+id+"/passport/"+name,{method:"POST",headers:{...session.headers,"Content-Type":file.type,"x-upsert":"false"},body:bytes,cache:"no-store",signal:AbortSignal.timeout(20000)});
+ if(!res.ok)return {error:"Photograph could not be uploaded. Please try again."};
+ return {error:"",photo:{name,src:"data:"+file.type+";base64,"+Buffer.from(bytes).toString("base64")}};
+ }catch{return {error:"Photograph upload could not be confirmed. Please refresh or retry."};}
+}
+export async function v2RemovePassport(id:string,name:string):Promise<{error:string}>{
+ const session=await evidenceSession();
+ if(!session||!uuid.test(id)||!safeObjectName(name)||!/\.(jpg|png)$/.test(name))return {error:"Invalid photograph or expired session."};
+ try{
+ const prefix=session.account.id+"/"+id+"/passport/"+name;
+ const res=await fetch(session.base+"/object/"+bucket,{method:"DELETE",headers:{...session.headers,"Content-Type":"application/json"},body:JSON.stringify({prefixes:[prefix]}),cache:"no-store",signal:AbortSignal.timeout(10000)});
+ if(!res.ok)return {error:"Could not remove photograph."};
+ const files=await v2Files(id);
+ if(!files||files.some(f=>f.category==="passport"&&f.name===name))return {error:"Photograph removal could not be confirmed."};
+ return {error:""};
+ }catch{return {error:"Could not remove photograph. Please retry."};}
+}
