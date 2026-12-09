@@ -14,3 +14,21 @@ export async function honoraryAction(form:FormData){
  const r=await workflowRequest("rpc/v2_honorary_action",{p_action:action,p_id:id||null,p_version:version,p_pathway:pathway||null,p_package:pkg,p_person:person||null,p_attestation:attestation});
  redirect(back+(r?.ok?"honorary_saved":"honorary_blocked"));
 }
+
+export async function honoraryScreenAction(form:FormData){
+ const back="/account?workspace=v2&view=honorary&result=";
+ if(process.env.NIMENA_V2_ENABLED!=="true"||!await currentAccount())redirect("/");
+ const id=String(form.get("id")||""),version=Number(form.get("version")),review:Record<string,unknown>={};
+ if(!uuid.test(id)||!Number.isSafeInteger(version)||version<1)redirect(back+"invalid");
+ for(const k of ["conflict_free","nonmember_checked","package_checked","test_only_confirmed","motion_checked"])review[k]=form.get(k)==="on";
+ for(const k of ["register_reference","identity_reference","contribution_reference","note","motion_verification_reference"])review[k]=String(form.get(k)||"").trim().slice(0,2000);
+ const r=await workflowRequest("rpc/v2_honorary_screen",{p_id:id,p_version:version,p_review:review});
+ redirect(back+(r?.ok?"honorary_screened":"honorary_blocked"));
+}
+export async function honoraryRouteAction(form:FormData){
+ const id=String(form.get("id")||""),version=Number(form.get("version")),back="/account?workspace=v2&view=office-secretariat&case="+encodeURIComponent(id)+"&result=";
+ if(process.env.NIMENA_V2_ENABLED!=="true"||!await currentAccount())redirect("/");
+ if(!uuid.test(id)||!Number.isSafeInteger(version)||version<1)redirect("/account?workspace=v2&result=invalid");
+ const r=await workflowRequest("rpc/v2_honorary_route",{p_case:id,p_version:version,p_note:String(form.get("note")||"").trim().slice(0,2000),p_conflict_free:form.get("conflict_free")==="on"});
+ redirect(back+(r?.ok?"forwarded":"honorary_document_hold"));
+}
