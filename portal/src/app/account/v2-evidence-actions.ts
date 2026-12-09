@@ -1,20 +1,13 @@
 "use server";
 import {evidenceSession,categories,safeObjectName} from "@/lib/draft-evidence";
 import {redirect} from "next/navigation";
+import {workflowRequest} from "@/lib/application-workflow";
 const bucket="nimena-v2-evidence";
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const pathFor=(id:string,section:string)=>"/account?workspace=v2&case="+id+"&section="+section;
-export async function v2Files(id:string){
+export async function v2Files(id:string):Promise<{category:string;name:string;size:number}[]|null>{
  const session=await evidenceSession();if(!session||!uuid.test(id))return null;
- try{
- const groups=await Promise.all(["passport",...Object.keys(categories)].map(async category=>{
- const res=await fetch(session.base+"/object/list/"+bucket,{method:"POST",headers:{...session.headers,"Content-Type":"application/json"},body:JSON.stringify({prefix:session.account.id+"/"+id+"/"+category,limit:100,offset:0}),cache:"no-store",signal:AbortSignal.timeout(8000)});
- if(!res.ok)throw Error("Storage unavailable");
- const rows=await res.json();if(!Array.isArray(rows))throw Error("Invalid list");
- return rows.filter(r=>r.id&&typeof r.name==="string").map(r=>({category,name:String(r.name),size:Number(r.metadata?.size||0)}));
- }));
- return groups.flat();
- }catch{return null;}
+ try{const r=await workflowRequest("rpc/v2_owner_case_files",{p_case:id});if(!r?.ok)return null;const rows=await r.json();return Array.isArray(rows)?rows.filter(x=>typeof x.category==="string"&&typeof x.name==="string"&&safeObjectName(x.name)&&Number.isFinite(x.size)):null;}catch{return null;}
 }
 export async function v2Photo(id:string){
  const session=await evidenceSession();if(!session||!uuid.test(id))return null;
@@ -62,14 +55,7 @@ export async function v2UploadPassport(form:FormData):Promise<{error:string;phot
 export async function v2RemovePassport(id:string,name:string):Promise<{error:string}>{
  const session=await evidenceSession();
  if(!session||!uuid.test(id)||!safeObjectName(name)||!/\.(jpg|png)$/.test(name))return {error:"Invalid photograph or expired session."};
- try{
- const prefix=session.account.id+"/"+id+"/passport/"+name;
- const res=await fetch(session.base+"/object/"+bucket,{method:"DELETE",headers:{...session.headers,"Content-Type":"application/json"},body:JSON.stringify({prefixes:[prefix]}),cache:"no-store",signal:AbortSignal.timeout(10000)});
- if(!res.ok)return {error:"Could not remove photograph."};
- const files=await v2Files(id);
- if(!files||files.some(f=>f.category==="passport"&&f.name===name))return {error:"Photograph removal could not be confirmed."};
- return {error:""};
- }catch{return {error:"Could not remove photograph. Please retry."};}
+ try{const r=await workflowRequest("rpc/v2_exclude_draft_file",{p_case:id,p_category:"passport",p_name:name});return {error:r?.ok?"":"File could not be removed from this draft."};}catch{return {error:"File removal failed. Please retry."};}
 }
 
 export async function v2UploadDocument(form:FormData):Promise<{error:string;document?:{category:string;name:string;size:number}}> {
@@ -95,11 +81,5 @@ export async function v2UploadDocument(form:FormData):Promise<{error:string;docu
 export async function v2RemoveDocument(id:string,category:string,name:string):Promise<{error:string}>{
  const session=await evidenceSession();
  if(!session||!uuid.test(id)||!Object.hasOwn(categories,category)||!safeObjectName(name))return {error:"Invalid document or expired session."};
- try{
- const res=await fetch(session.base+"/object/"+bucket,{method:"DELETE",headers:{...session.headers,"Content-Type":"application/json"},body:JSON.stringify({prefixes:[session.account.id+"/"+id+"/"+category+"/"+name]}),cache:"no-store",signal:AbortSignal.timeout(10000)});
- if(!res.ok)return {error:"Document could not be removed."};
- const files=await v2Files(id);
- if(!files||files.some(f=>f.category===category&&f.name===name))return {error:"Removal could not be confirmed."};
- return {error:""};
- }catch{return {error:"Document removal failed. Please retry."};}
+ try{const r=await workflowRequest("rpc/v2_exclude_draft_file",{p_case:id,p_category:category,p_name:name});return {error:r?.ok?"":"File could not be removed from this draft."};}catch{return {error:"File removal failed. Please retry."};}
 }
