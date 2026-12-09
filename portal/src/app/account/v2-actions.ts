@@ -23,6 +23,13 @@ export async function v2Action(form:FormData){
  name="v2_create_draft";body={p_grade:grade,p_route:route,p_snapshot:{...snapshot,completed_sections:["grade"]}};
  }else{
  if(!uuid.test(id)||!Number.isInteger(version)||version<1)redirect("/account?workspace=v2&result=invalid");
+ if(op==="change_route"){
+ const grade=field(form,"grade",30),route=field(form,"route",80);
+ const back="/account?workspace=v2&case="+id+"&section=grade";
+ if(!allowed.has(grade)||!route)redirect(back+"&result=invalid");
+ const response=await workflowRequest("rpc/v2_change_draft_route",{p_case:id,p_version:version,p_grade:grade,p_route:route});
+ redirect(response?.ok?"/account?workspace=v2&case="+id+"&result=route_changed":back+"&result=blocked");
+ }
  if(op==="discard"){const r=await workflowRequest("rpc/v2_discard_draft",{p_case:id,p_version:version});redirect("/account?workspace=v2&view=applications&result="+(r?.ok?"discarded":"blocked"));}
  if(op==="save"){
  const section=field(form,"section",40);
