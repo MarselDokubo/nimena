@@ -32,11 +32,11 @@ export const dynamic = "force-dynamic";
 type Draft = {personal_profile?:RecordFields;professional_memberships?:RecordFields[];engineering_registrations?:RecordFields[];maritime_credentials?:RecordFields[];sea_service_records?:RecordFields[];completed_background_sections?:string[];full_name:string;telephone:string;qualification:string;qualification_records?:Qualification[];experience:string;experience_records?:Experience[];updated_at?:string;created_at?:string;grade_code?:string|null;route_code?:string|null;policy_code?:string|null};
 const empty:Draft={full_name:"",telephone:"",qualification:"",experience:""};
 
-export default async function AccountPage({searchParams}:{searchParams:Promise<{draft?:string;section?:string;workspace?:string;document?:string;q?:string;status?:string;result?:string}>}) {
+export default async function AccountPage({searchParams}:{searchParams:Promise<{draft?:string;section?:string;workspace?:string;document?:string;q?:string;status?:string;result?:string;case?:string}>}) {
  const account=await currentAccount();
  if(!account) redirect("/");
- const {draft:notice,section,workspace,document:documentNotice,q,status,result}=await searchParams;
- if(process.env.NIMENA_V2_ENABLED==="true"&&workspace!=="legacy")return <V2Workspace account={account} result={result}/>;
+ const {draft:notice,section,workspace,document:documentNotice,q,status,result,case:caseId}=await searchParams;
+ if(process.env.NIMENA_V2_ENABLED==="true"&&workspace!=="legacy")return <V2Workspace account={account} result={result} caseId={caseId} section={section}/>;
  const roles=account.roles.filter(role=>role==="applicant"||workspaceFor(role));
  const selected=workspace&&roles.includes(workspace)?workspace:["system_admin","membership_officer","committee_reviewer","council_approver","finance_officer","member","applicant"].find(role=>roles.includes(role));
  if(!selected) redirect("/");
