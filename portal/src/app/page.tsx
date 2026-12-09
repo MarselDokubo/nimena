@@ -1,4 +1,5 @@
 import { signIn } from "./auth-actions";
+import {authEmailEnabled,registrationConfig} from "@/lib/v2-auth-config";
 import { authConfig, currentAccount } from "@/lib/account-session";
 import { redirect } from "next/navigation";
 import { Brand } from "@/components/brand";
@@ -6,10 +7,10 @@ import { Icon } from "@/components/icon";
 
 export const dynamic = "force-dynamic";
 
-export default async function PortalEntry({ searchParams }: { searchParams: Promise<{ error?: string }> }) {
+export default async function PortalEntry({ searchParams }: { searchParams: Promise<{ error?: string;notice?:string }> }) {
   if (await currentAccount()) redirect("/account");
   const configured = Boolean(authConfig());
-  const { error } = await searchParams;
+  const { error,notice } = await searchParams;
   return (
     <main className="member-entry">
       <section className="member-entry__intro" aria-labelledby="member-welcome">
@@ -32,7 +33,7 @@ export default async function PortalEntry({ searchParams }: { searchParams: Prom
             <input id="member-password" type="password" placeholder="Enter your password" autoComplete="current-password" name="password" required maxLength={1024} disabled={!configured} />
             <button type="submit" disabled={!configured}>Sign in <Icon name="arrow" /></button>
           </form>
-          {error && <p role="alert" style={{color:"#a32d2d",fontSize:".9rem"}}>{error === "unavailable" ? "Sign-in is temporarily unavailable." : "Unable to sign in. Check your credentials and email verification."}</p>}
+          {notice&&<p role="status">{notice==="password_reset"?"Password updated. Sign in again with your new password.":notice==="registration_confirmed"?"Email confirmed. Sign in to your controlled test account.":notice==="registration_review"?"Email verified. Contact the Secretariat if your account is not yet enrolled.":""}</p>}{authEmailEnabled()&&<p className="member-login__verify"><a href="/auth/access?mode=recovery">Forgot password?</a>{registrationConfig()&&<> · <a href="/auth/access?mode=signup">Create test account</a></>}</p>}{error && <p role="alert" style={{color:"#a32d2d",fontSize:".9rem"}}>{error === "unavailable" ? "Sign-in is temporarily unavailable." : "Unable to sign in. Check your credentials and email verification."}</p>}
           <p className="member-entry__notice" id="login-notice"><Icon name="shield" /> <span>Account access is in controlled testing. Membership applications and payments are not yet open.</span></p>
           <div className="member-entry__apply">
             <span>Not yet a member?</span>
