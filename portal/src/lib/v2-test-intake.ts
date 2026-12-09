@@ -1,0 +1,5 @@
+// Controlled-test document checklist only. Professional eligibility remains a human decision.
+export const testRoutes=["ST1","ST2","ST3","GM1","GM2","GM3","AM1","AM2","AM3"];
+export const testDocumentGroups:Record<string,string[][]>={ST1:[["enrolment"]],ST2:[["enrolment"]],ST3:[["enrolment","employment"]],GM1:[["academic"]],GM2:[["competency"],["enrolment","sea_service"]],GM3:[["academic"],["employment"]],AM1:[["academic"],["employment"]],AM2:[["academic"],["employment"]],AM3:[["employment"],["portfolio"]]};
+export function testDocumentsReady(route:string,files:{category:string}[]){const groups=testDocumentGroups[route];return groups?groups.every(group=>group.some(k=>files.some(f=>f.category===k))):files.some(f=>f.category!=="passport");}
+export function testQualificationsReady(route:string,records:unknown){if(!Array.isArray(records))return false;if(["ST2","ST3","AM3"].includes(route))return true;if(route==="ST1")return records.some(r=>r?.status==="in_progress");if(["GM1","GM3","AM1","AM2"].includes(route))return records.some(r=>r?.status==="awarded");return records.length>0;}
