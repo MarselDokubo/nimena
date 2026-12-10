@@ -61,7 +61,7 @@ export async function v2Action(form:FormData){
  let r:Response|null;
  if(op==="record_collective"||op==="record_council"){
  const record:Record<string,unknown>={};
- for(const k of ["meeting_reference","resolution_reference","meeting_date","evidence_reference","governance_reference","outcome","conditions","note"])record[k]=field(form,k,k==="note"||k==="conditions"?2000:300);
+ for(const k of ["meeting_reference","resolution_reference","meeting_date","evidence_reference","governance_reference","outcome","conditions","note","payer_reference","funding_reference"])record[k]=field(form,k,k==="note"||k==="conditions"?2000:k==="payer_reference"||k==="funding_reference"?500:300);
  for(const k of ["participants","votes_for","votes_against","abstentions","recusals"]){const raw=field(form,k,8);if(!/^\d+$/.test(raw))redirect(back+"&result=invalid#collective-review");record[k]=Number(raw);}
  for(const k of ["quorum_confirmed","participation_confirmed","test_only_confirmed"])record[k]=form.get(k)==="on";
  r=await workflowRequest(op==="record_council"?"rpc/v2_record_test_council":"rpc/v2_record_collective_test",{p_case:id,p_version:version,p_record:record,p_conflict_free:form.get("conflict_free")==="on"});
