@@ -6,5 +6,7 @@ export function authEmailEnabled(){return process.env.NIMENA_AUTH_EMAIL_ENABLED=
 export function registrationConfig(){
  const url=process.env.NIMENA_PRIVACY_NOTICE_URL,version=process.env.NIMENA_PRIVACY_NOTICE_VERSION;
  if(!authEmailEnabled()||process.env.NIMENA_PUBLIC_TEST_REGISTRATION!=="true"||!url||!version||! /^[A-Za-z0-9._-]{3,100}$/.test(version))return null;
- try{const u=new URL(url);if(u.protocol!=="https:"||!(u.hostname==="nimena.org.ng"||u.hostname==="www.nimena.org.ng"))return null;return {url:u.href,version};}catch{return null;}
+ try{const u=new URL(url);if(u.protocol!=="https:"||u.username||u.password||u.hash||u.search)return null;
+ if(u.origin===authOrigin&&u.pathname==="/privacy"&&version==="test-2026-12-10")return {url:u.href,version};
+ if(!(u.hostname==="nimena.org.ng"||u.hostname==="www.nimena.org.ng"))return null;return {url:u.href,version};}catch{return null;}
 }
