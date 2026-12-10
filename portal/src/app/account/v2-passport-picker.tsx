@@ -1,4 +1,5 @@
 "use client";
+import {PendingSpinner} from "@/components/pending-button";
 import {useRef,useState} from "react";
 import {v2UploadPassport,v2RemovePassport} from "./v2-evidence-actions";
 type Photo={name:string;src:string};
@@ -29,5 +30,5 @@ export function V2PassportPicker({caseId,initial}:{caseId:string;initial:Photo|n
  }catch{setError(true);setMessage("Removal failed. Please retry.");}
  finally{running.current=false;setBusy(false);}
  }
- return <section className="nw-passport-panel nw-passport-compact" aria-busy={busy}><h3>Passport photograph</h3><div className="nw-passport-control">{photo?<><img className="nw-passport" src={photo.src} alt="Applicant passport photograph"/><button type="button" disabled={busy} className="nw-remove-qualification" onClick={remove}>Remove photograph</button></>:<label className="nw-passport nw-photo-picker"><input type="file" accept="image/jpeg,image/png" disabled={busy} aria-label="Choose passport photograph" onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(file)void upload(file);}}/><span><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{busy?"Uploading…":"Choose photo"}</span></label>}<small>JPG or PNG · 3 MB maximum</small></div>{message&&<p role={error?"alert":"status"} style={error?{color:"#922f35"}:undefined}>{message}</p>}</section>;
+ return <section className="nw-passport-panel nw-passport-compact" aria-busy={busy}><h3>Passport photograph</h3><div className="nw-passport-control">{photo?<><img className="nw-passport" src={photo.src} alt="Applicant passport photograph"/><button type="button" disabled={busy} className="nw-remove-qualification" onClick={remove}>{busy?"Removing…":"Remove photograph"}</button></>:<label className="nw-passport nw-photo-picker"><input type="file" accept="image/jpeg,image/png" disabled={busy} aria-label="Choose passport photograph" onChange={e=>{const file=e.target.files?.[0];e.target.value="";if(file)void upload(file);}}/><span><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>{busy?"Uploading…":"Choose photo"}</span></label>}<small>JPG or PNG · 3 MB maximum</small></div>{message&&<p role={error?"alert":"status"} style={error?{color:"#922f35"}:undefined}>{busy&&<PendingSpinner/>}{message}</p>}</section>;
 }
