@@ -1,3 +1,4 @@
+import {AuthSubmitButton} from "@/components/auth-submit-button";
 import { signIn } from "./auth-actions";
 import {authEmailEnabled,registrationConfig} from "@/lib/v2-auth-config";
 import { authConfig, currentAccount } from "@/lib/account-session";
@@ -19,7 +20,7 @@ export default async function PortalEntry({ searchParams }: { searchParams: Prom
             <input id="member-email" type="email" placeholder="Enter your email address" autoComplete="email" name="email" required maxLength={254} disabled={!configured} />
             <label htmlFor="member-password">Password</label>
             <input id="member-password" type="password" placeholder="Enter your password" autoComplete="current-password" name="password" required maxLength={1024} disabled={!configured} />
-            <button type="submit" disabled={!configured}>Sign in <Icon name="arrow" /></button>
+            <AuthSubmitButton label="Sign in" pendingLabel="Signing in…" disabled={!configured}/>
           </form>
           {notice&&<p role="status">{notice==="password_reset"?"Password updated. Sign in again with your new password.":notice==="registration_confirmed"?"Email confirmed. Sign in to your account.":notice==="registration_review"?"Email verified. Contact the Secretariat if your account is not yet enrolled.":""}</p>}{authEmailEnabled()&&<p className="member-login__verify" style={{textAlign:"right"}}><a href="/auth/access?mode=recovery">Forgot password?</a></p>}{error && <p role="alert" style={{color:"#a32d2d",fontSize:".9rem"}}>{error === "unavailable" ? "Sign-in is temporarily unavailable." : "Unable to sign in. Check your credentials and email verification."}</p>}
           <p className="member-entry__notice" id="login-notice"><Icon name="shield" /> <span>Preview environment · Use fictional supporting documents and sandbox payments only.</span></p>
