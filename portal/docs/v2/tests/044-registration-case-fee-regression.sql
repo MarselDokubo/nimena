@@ -52,7 +52,7 @@ begin
  update nimena_v2.cases set grade='graduate',route='GM1',stage='conditions' where id=c;
  denied:=false;begin perform nimena_v2.case_fee_test_reserve(c,2,'admission');exception when others then if sqlerrm='Fee not due at this stage' then denied:=true;else raise;end if;end;
  if not denied then raise exception 'Missing final-list gate ignored';end if;checks:=checks+1;
- insert into nimena_v2.clearances(case_id,version,kind,verified_by,authority,details) values(c,2,'final_list',f,'Rollback fixture only','{}');
+ insert into nimena_v2.clearances(case_id,version,kind,verified_by,authority,details) values(c,2,'final_list',f,'Rollback fixture only','{"fixture":true}');
  x:=nimena_v2.case_fee_test_reserve(c,2,'admission');a_ref:=x->>'reference';
  if a_ref=ref or (x->>'amount_kobo')::bigint<>500000 then raise exception 'Admission invoice not separate';end if;checks:=checks+1;
  insert into nimena_v2.appointments(user_id,office,authority,starts_at) values(f,'finance','V2 controlled test appointment only; no institutional authority',now()-interval '1 hour');
