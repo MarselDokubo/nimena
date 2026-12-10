@@ -7,14 +7,15 @@ const staffRoles=["membership_officer","committee_reviewer","council_approver","
 const institutionalOffices=new Set(["secretariat","committee","committee_chair","board","board_chair","national_chair","council","council_chair","finance","auditor"]);
 // The dashboard RPC derives current appointments from the verified caller and
 // enabled preview access. It never accepts a caller-supplied role or user ID.
-async function mfaAuthorization(account:NonNullable<Awaited<ReturnType<typeof currentAccount>>>):Promise<{allowed:boolean;office?:string}>{
+async function mfaAuthorization(account:NonNullable<Awaited<ReturnType<typeof currentAccount>>>):Promise<{allowed:boolean;office?:string;member?:boolean}>{
  const legacy=account.roles.some(r=>staffRoles.includes(r));
  if(process.env.NIMENA_V2_ENABLED!=="true")return {allowed:legacy};
  const response=await workflowRequest("rpc/v2_dashboard",{});
  if(!response?.ok)return {allowed:legacy};
  const data=await response.json().catch(()=>null);
  const offices=Array.isArray(data?.offices)?data.offices.filter((o:unknown):o is string=>typeof o==="string"&&institutionalOffices.has(o)):[];
- return {allowed:legacy||offices.length>0,office:offices.length===1?offices[0]:undefined};
+ const activeMember=typeof data?.membership?.number==="string"&&data.membership.number.startsWith("TEST-V2-")&&typeof data.membership.case_id==="string";
+ return {allowed:legacy||offices.length>0||activeMember,member:activeMember,office:offices.length===1?offices[0]:undefined};
 }
 async function authRequest(path:string,body:Record<string,unknown>){
  const config=authConfig(),token=(await cookies()).get(sessionCookie)?.value;
@@ -43,5 +44,5 @@ export async function verifyMFA(_prev:{error:string},form:FormData):Promise<{err
  try{const claims=JSON.parse(Buffer.from(verified.access_token.split(".")[1],"base64url").toString("utf8"));if(claims.aal!=="aal2"||claims.sub!==account.id)return {error:"Verification did not establish a secure session."};}catch{return {error:"Invalid session response."};}
  const lifetime=Math.min(3600,Number(verified.expires_in)||0);if(lifetime<=0)return {error:"Invalid session expiry."};
  (await cookies()).set(sessionCookie,verified.access_token,{httpOnly:true,secure:true,sameSite:"lax",path:"/",maxAge:lifetime});
- redirect(authorization.office?"/account?workspace=v2&view=office-"+encodeURIComponent(authorization.office):"/account");
+ redirect(authorization.office?"/account?workspace=v2&view=office-"+encodeURIComponent(authorization.office):authorization.member?"/account?workspace=v2&view=subscriptions":"/account");
 }

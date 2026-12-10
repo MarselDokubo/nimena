@@ -6,7 +6,7 @@ export function MFAPanel({factors}:{factors:{id:string}[]}){
  const [setup,enroll,settingUp]=useActionState(enrollMFA,{error:"",factorId:"",secret:"",qr:""});
  const [check,verify,checking]=useActionState(verifyMFA,{error:""});
  const factor=setup.factorId||factors[0]?.id;
- return <section className="nw-card" style={{maxWidth:760}}><h2>{factors.length?"Verify your identity":"Secure your staff account"}</h2><p>Use an authenticator app to access the protected membership records.</p>
+ return <section className="nw-card" style={{maxWidth:760}}><h2>{factors.length?"Verify your identity":"Secure your account"}</h2><p>Use an authenticator app to access the protected membership records.</p>
  {!factor&&<form action={enroll}><PendingButton className="nw-primary" busy={settingUp} pendingLabel="Preparing…">Set up authenticator</PendingButton></form>}
  {setup.error&&<p role="alert">{setup.error}</p>}
  {setup.factorId&&<div><p>Scan this QR code with Google Authenticator or Microsoft Authenticator, or enter the setup key manually. Keep the key private.</p>{setup.qr&&<img src={setup.qr} alt="Private authenticator enrollment QR code" style={{width:180,height:180,background:"white",padding:8}}/>}<details><summary>Manual setup key</summary><code style={{overflowWrap:"anywhere"}}>{setup.secret}</code></details></div>}
