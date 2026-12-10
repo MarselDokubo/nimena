@@ -1,5 +1,5 @@
 import {createHmac,timingSafeEqual} from "node:crypto";
-import {paystackTestKey,paystackReference,verifyTestPayment} from "@/lib/v2-paystack";
+import {paystackTestKey,paystackReference,verifyTestPayment,subscriptionReference,verifySubscriptionTestPayment} from "@/lib/v2-paystack";
 export const runtime="nodejs";
 export const maxDuration=30;
 export async function POST(request:Request){
@@ -10,7 +10,7 @@ export async function POST(request:Request){
  const expected=createHmac("sha512",key).update(bytes).digest();
  if(!timingSafeEqual(Buffer.from(sig,"hex"),expected))return new Response("Unauthorized",{status:401});
  let e;try{e=JSON.parse(bytes.toString("utf8"));}catch{return new Response("Invalid event",{status:400});}
- if(e.event!=="charge.success"||typeof e.data?.reference!=="string"||!paystackReference.test(e.data.reference))return new Response("OK");
- const result=await verifyTestPayment(e.data.reference);
- return new Response(result==="verified"?"OK":"Verification pending",{status:result==="verified"?200:503});
+ if(e.event!=="charge.success"||typeof e.data?.reference!=="string"||!(paystackReference.test(e.data.reference)||subscriptionReference.test(e.data.reference)))return new Response("OK");
+ const result=subscriptionReference.test(e.data.reference)?await verifySubscriptionTestPayment(e.data.reference):await verifyTestPayment(e.data.reference);
+ return new Response(["verified","reversed"].includes(result)?"OK":"Verification pending",{status:result==="verified"?200:503});
 }
