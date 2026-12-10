@@ -4,7 +4,7 @@ import { NextRequest, NextResponse } from "next/server";
 export function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
   if (path === "/" || path === "/account" || path === "/account/" ||
-      path === "/membership" || path === "/membership/" || path === "/privacy" || path === "/privacy/" || path === "/auth/access" || path === "/auth/callback" || path === "/api/paystack/callback" || path === "/api/paystack/webhook" || path === "/api/internal/v2-evidence" || path === "/api/internal/v2-mail" || path === "/favicon.ico" || path.startsWith("/_next/") ||
+      path === "/membership" || path === "/membership/" || path === "/privacy" || path === "/privacy/" || path === "/auth/access" || path === "/auth/callback" || path === "/api/receipts" || path === "/api/paystack/callback" || path === "/api/paystack/webhook" || path === "/api/internal/v2-evidence" || path === "/api/internal/v2-mail" || path === "/favicon.ico" || path.startsWith("/_next/") ||
       path.startsWith("/brand/") || path.startsWith("/media/")) {
     return NextResponse.next();
   }
