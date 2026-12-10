@@ -1,5 +1,6 @@
 import {cookies} from "next/headers";
 import {authConfig,currentAccount,sessionCookie} from "@/lib/account-session";
+import {demoEvidence} from "@/lib/v2-demo-evidence";
 import {workflowRequest} from "@/lib/application-workflow";
 export const runtime="nodejs";
 export const dynamic="force-dynamic";
@@ -12,6 +13,10 @@ export async function GET(request:Request){
  const params=new URL(request.url).searchParams,id=params.get("case")||"",evidence=params.get("evidence")||"",office=params.get("office")||"",version=Number(params.get("version"));
  if(!uuid.test(id)||!uuid.test(evidence)||!Number.isSafeInteger(version)||version<1||!["secretariat","committee","committee_chair","board","board_chair","national_chair","council","council_chair","sponsor"].includes(office))return fail(400);
  try{
+ if(office!=="sponsor"){
+ const fixture=await workflowRequest("rpc/v2_demo_evidence_category",{p_case:id,p_version:version,p_office:office,p_evidence:evidence});
+ if(fixture?.ok){const category=await fixture.json();if(typeof category==="string"&&category){const doc=demoEvidence(category),inline=category==="passport"&&params.get("preview")==="1";return new Response(new Uint8Array(doc.bytes).buffer,{headers:{...secureHeaders,"Content-Type":doc.mime,"Content-Disposition":(inline?"inline":"attachment")+'; filename="NIMENA-SYSTEM-DEMO.'+doc.extension+'"'}});}}
+ }
  const permission=await workflowRequest(office==="sponsor"?"rpc/v2_sponsor_evidence_path":"rpc/v2_review_evidence_path",office==="sponsor"?{p_case:id,p_version:version,p_evidence:evidence}:{p_case:id,p_version:version,p_office:office,p_evidence:evidence});
  if(!permission?.ok)return fail(403);
  const path=await permission.json();
