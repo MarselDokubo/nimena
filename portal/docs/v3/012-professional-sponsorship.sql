@@ -59,6 +59,35 @@ select coalesce((select case
  and v.details->'attestation' @> '{"reviewed_version":true,"supports":true,"conflict_free":true,"knows_work_character":true,"fit_and_proper":true,"information_accurate":true}'::jsonb))
  end from nimena_v3_config.intake_cases c where c.id=p_case),false);
 $$;
+-- Project only approved professional fields; do not expose evidence references or registrations' identifying numbers.
+create function nimena_v3_config.sponsor_records(p_payload jsonb) returns jsonb
+language plpgsql immutable set search_path='' as $$
+declare k text; row_data jsonb; rows_data jsonb; cleaned jsonb; result jsonb:='{}'; allowed text[];
+begin
+ foreach k in array array['qualification_records','experience_records','professional_memberships','engineering_registrations','maritime_credentials','sea_service_records','publication_records','agm_attendance_records','institutional_service_records'] loop
+  if jsonb_typeof(p_payload->k) is distinct from 'string' then continue;end if;
+  begin rows_data:=(p_payload->>k)::jsonb;exception when invalid_text_representation then continue;end;
+  if jsonb_typeof(rows_data)<>'array' then continue;end if;
+  allowed:=case k
+    when 'qualification_records' then array['institution','qualification','discipline','award_year','status']
+    when 'experience_records' then array['employer','position','practice_type','start_date','end_date','current','responsibilities','projects']
+    when 'professional_memberships' then array['body','grade','effective_date']
+    when 'engineering_registrations' then array['council']
+    when 'maritime_credentials' then array['authority','level','stcw','issued_date','expiry_date']
+    when 'sea_service_records' then array['vessel','vessel_type','rank','start_date','end_date','engine_power','duties']
+    when 'publication_records' then array['title','authors','outlet','publication_date','citation']
+    when 'agm_attendance_records' then array['event','attendance_date']
+    else array['activity','role','start_date','end_date','contribution'] end;
+  cleaned:='[]';
+  for row_data in select value from jsonb_array_elements(rows_data) loop
+   if jsonb_typeof(row_data)<>'object' then continue;end if;
+   cleaned:=cleaned||jsonb_build_array((select coalesce(jsonb_object_agg(j.key,j.value),'{}') from jsonb_each(row_data) j where j.key=any(allowed) and jsonb_typeof(j.value) in ('string','boolean','number')));
+  end loop;
+  result:=result||jsonb_build_object(k,cleaned::text);
+ end loop;
+ return result;
+end$$;
+revoke all on function nimena_v3_config.sponsor_records(jsonb) from public,anon,authenticated,service_role;
 create function nimena_v3_config.professional_sponsor_dispatch(op text,p jsonb) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare u uuid:=auth.uid(); ar text; c nimena_v3_config.intake_cases%rowtype;
@@ -73,13 +102,13 @@ begin
  if ar='sponsor' and op='catalog' then return jsonb_build_object('role','sponsor');end if;
  if op='sponsor_queue' then
   if ar<>'sponsor' or auth.jwt()->>'aal' is distinct from 'aal2' then raise exception 'Sponsor MFA required';end if;
-  return coalesce((select jsonb_agg(jsonb_build_object('id',e.id,'case_id',c.id,'revision',c.revision,'grade',c.grade,'route',c.route_code,
-  'name',coalesce(nullif(c.payload->>'name',''),'Applicant'),'state',e.state) order by e.requested_at desc)
-  from nimena_v3_config.professional_endorsements e join nimena_v3_config.intake_cases c on c.id=e.case_id and c.revision=e.case_revision
-  join nimena_v2.directory sd on sd.person_id=e.person_id and sd.user_id=e.sponsor_id
-  where e.sponsor_id=u and e.state in ('requested','clarification_required','endorsed') and c.state='test_ready'
-  and nimena_v3_config.professional_sponsor_eligible(c.id,e.person_id,false)
-  and not exists(select 1 from nimena_v3_config.correction_requests q where q.case_id=c.id and q.state in ('requested','editing'))),'[]'::jsonb);
+  return coalesce((select jsonb_agg(jsonb_build_object('id',pe.id,'case_id',qc.id,'revision',qc.revision,'grade',qc.grade,'route',qc.route_code,
+  'name',coalesce(nullif(qc.payload->>'name',''),'Applicant'),'state',pe.state) order by pe.requested_at desc)
+  from nimena_v3_config.professional_endorsements pe join nimena_v3_config.intake_cases qc on qc.id=pe.case_id and qc.revision=pe.case_revision
+  join nimena_v2.directory sd on sd.person_id=pe.person_id and sd.user_id=pe.sponsor_id
+  where pe.sponsor_id=u and pe.state in ('requested','clarification_required','endorsed') and qc.state='test_ready'
+  and nimena_v3_config.professional_sponsor_eligible(qc.id,pe.person_id,false)
+  and not exists(select 1 from nimena_v3_config.correction_requests q where q.case_id=qc.id and q.state in ('requested','editing'))),'[]'::jsonb);
  end if;
  if ar='sponsor' and op not in ('sponsor_detail','sponsor_respond') then raise exception 'Sponsor operation unavailable';end if;
  if op not in ('sponsor_detail','sponsor_respond','sponsor_select','sponsor_clarify','detail','professional_finding','cm3') then
@@ -100,8 +129,7 @@ begin
    -- Only necessary professional records. No contact details, financial data, passport, storage paths or other sponsor notes.
    return jsonb_build_object('id',e.id,'case_id',cid,'revision',c.revision,'grade',c.grade,'route',c.route_code,
    'name',coalesce(nullif(snap->>'name',''),'Applicant'),'state',e.state,
-   'records',(select coalesce(jsonb_object_agg(key,value),'{}') from jsonb_each(snap)
-    where key in ('qualification_records','experience_records','professional_memberships','engineering_registrations','maritime_credentials','sea_service_records','publication_records','agm_attendance_records','institutional_service_records')),
+   'records',nimena_v3_config.sponsor_records(snap),
    'messages',(select coalesce(jsonb_agg(jsonb_build_object('direction',case when v.actor_id=u then 'Sponsor' else 'Applicant' end,'message',v.public_message,'date',v.recorded_at) order by v.id),'[]') from nimena_v3_config.professional_endorsement_events v where v.request_id=e.id and v.public_message is not null));
   end if;
   if (p->>'revision')::int is distinct from c.revision or (p->>'id')::uuid is distinct from e.id then raise exception 'Stale endorsement';end if;

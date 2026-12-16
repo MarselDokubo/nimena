@@ -8,7 +8,7 @@ const institutionalOffices=new Set(["secretariat","committee","committee_chair",
 // The dashboard RPC derives current appointments from the verified caller and
 // enabled preview access. It never accepts a caller-supplied role or user ID.
 async function mfaAuthorization(account:NonNullable<Awaited<ReturnType<typeof currentAccount>>>):Promise<{allowed:boolean;office?:string;member?:boolean}>{
- if(process.env.VERCEL_ENV==="preview"&&process.env.NIMENA_V3_ISOLATED==="true")return {allowed:account.roles.some(r=>r==="v3_reviewer"||r==="v3_benefactor")};
+ if(process.env.VERCEL_ENV==="preview"&&process.env.NIMENA_V3_ISOLATED==="true")return {allowed:account.roles.some(r=>r==="v3_reviewer"||r==="v3_benefactor"||r==="v3_sponsor")};
  const legacy=account.roles.some(r=>staffRoles.includes(r));
  if(process.env.NIMENA_V2_ENABLED!=="true")return {allowed:legacy};
  const response=await workflowRequest("rpc/v2_dashboard",{});
