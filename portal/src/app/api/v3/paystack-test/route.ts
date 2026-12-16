@@ -15,12 +15,13 @@ export async function POST(req:Request){
  const rpc=async(name:string,body:Record<string,unknown>,privileged=false)=>{
   const r=await fetch(url+"/rest/v1/rpc/"+name,{method:"POST",headers:privileged?{apikey:secret,...(!secret.startsWith("sb_secret_")?{Authorization:"Bearer "+secret}:{}),"Content-Type":"application/json"}:{apikey:pub,Authorization:auth,"Content-Type":"application/json"},body:JSON.stringify(body),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(8000)});return r.ok?await r.json():null;
  };
- const p={case_id:b.case_id,revision:b.revision,reference:b.reference};
+ if(b.charge_code!==undefined&&(typeof b.charge_code!=="string"||!["","A003","A004","A005","A008","A009","A010","B003","B004","B005"].includes(b.charge_code)))return reply(400,"unavailable");
+ const p={case_id:b.case_id,revision:b.revision,reference:b.reference,charge_code:b.charge_code};
  try{
   const user=await fetch(url+"/auth/v1/user",{headers:{apikey:pub,Authorization:auth},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(8000)});
   if(!user.ok)return reply(401,"unavailable");const a=await user.json();if(!a.id||!a.email_confirmed_at||a.is_anonymous)return reply(403,"unavailable");
   const r=await rpc("v3_isolated_workspace",{op:b.op==="reserve"?"payment_test_reserve":"payment_test_status",p});
-  if(!r||r.payer_id!==a.id||r.case_id!==b.case_id||r.case_revision!==b.revision||!ref.test(r.reference)||r.currency!=="NGN"||!Number.isSafeInteger(r.amount_minor)||r.amount_minor<=0||typeof r.payer_email!=="string"||r.payer_email!==String(a.email).toLowerCase())return reply(403,"unavailable");
+  if(!r||r.payer_id!==a.id||r.case_id!==b.case_id||r.case_revision!==b.revision||!ref.test(r.reference)||r.currency!=="NGN"||(b.charge_code&&r.charge_code!==b.charge_code)||!Number.isSafeInteger(r.amount_minor)||r.amount_minor<=0||typeof r.payer_email!=="string"||r.payer_email!==String(a.email).toLowerCase())return reply(403,"unavailable");
   if(b.op==="reserve"){
    if(r.state==="verified")return reply(200,"verified");
    if(r.state==="ready"&&safe(r.checkout_url))return reply(200,"ready",{checkout_url:r.checkout_url});
