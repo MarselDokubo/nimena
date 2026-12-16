@@ -5,6 +5,8 @@ import {PendingButton} from "@/components/pending-button";
 import {revisedAction,saveV3Draft} from "./v3-actions";
 import {RouteControl,StudyYear,BenefactorFields,friendlyLabel} from "./v3-controls";
 import {V3ApplicationDocument} from "./v3-document";
+import {V3EvidencePicker} from "./v3-evidence-picker";
+import type {V3File,V3Photo} from "./v3-evidence-types";
 import {identityFields,fundingLabels,certificateName} from "./v3-identity";
 
 type Form={grade:string;form_code:string;form_version:number;label:string;safeguards:string;review_body:string};
@@ -29,17 +31,19 @@ export function V3ApplicationSelector({forms,routes,nomination}:{forms:Form[];ro
  </form></section>;
 }
 
-type WizardProps={id:string;revision:number;grade:string;route:string;label:string;fields:Field[];payload:Record<string,string>;email:string};
-export function V3IntakeWizard({id,revision,grade,route,label,fields,payload,email}:WizardProps){
+type WizardProps={id:string;revision:number;grade:string;route:string;label:string;fields:Field[];payload:Record<string,string>;email:string;initialFiles:V3File[]|null;initialPhoto:V3Photo|null};
+export function V3IntakeWizard({id,revision,grade,route,label,fields,payload,email,initialFiles,initialPhoto}:WizardProps){
  const ordinary=grade!=="honorary";
- const steps=ordinary?["Personal details","Academic / route information","Financial sponsorship","Review and declaration"]:["Nominator details","Nomination information","Review and declaration"];
+ const steps=ordinary?["Personal details","Academic / route information","Financial sponsorship","Supporting documents","Review and declaration"]:["Nominator details","Nomination information","Supporting documents","Review and declaration"];
  const [step,setStep]=useState(0),[values,setValues]=useState<Record<string,string>>(()=>({...payload,name_order:payload.name_order||"first",funding_preference:payload.funding_preference||"self"}));
+ const [files,setFiles]=useState(initialFiles),[photo,setPhoto]=useState(initialPhoto),[uploadBusy,setUploadBusy]=useState(false);
+ const picker=(mode:"passport"|"documents")=><V3EvidencePicker id={id} route={route} fields={fields} files={files} photo={photo} mode={mode} onFiles={setFiles} onPhoto={setPhoto} onBusy={setUploadBusy}/>;
  const formRef=useRef<HTMLFormElement>(null),savingRef=useRef(false),savedSignature=useRef("");
  const [rev,setRev]=useState(revision),[saveStatus,setSaveStatus]=useState(""),[saving,setSaving]=useState(false);
  const stepKey="nimena-v3-step:"+id;
  useEffect(()=>{try{const n=Number(sessionStorage.getItem(stepKey));if(Number.isInteger(n)&&n>=0&&n<steps.length)setStep(n);}catch{}},[stepKey,steps.length]);
  useEffect(()=>{if(formRef.current)savedSignature.current=JSON.stringify(Array.from(new FormData(formRef.current).entries()).filter(([k])=>k.startsWith("field_")));},[]);
- async function navigate(n:number){if(savingRef.current||!formRef.current)return;const fd=new FormData(formRef.current);const signature=JSON.stringify(Array.from(fd.entries()).filter(([k])=>k.startsWith("field_")));
+ async function navigate(n:number){if(savingRef.current||uploadBusy||!formRef.current)return;const fd=new FormData(formRef.current);const signature=JSON.stringify(Array.from(fd.entries()).filter(([k])=>k.startsWith("field_")));
  if(signature!==savedSignature.current){savingRef.current=true;setSaving(true);setSaveStatus("Saving changes…");try{const r=await saveV3Draft(fd);if(!r.ok||r.revision===undefined){setSaveStatus(r.errors?.join(" ")||"Save failed. Your entries remain here. Retry Continue or Back.");return;}setRev(r.revision);savedSignature.current=signature;setSaveStatus("All changes saved");}catch{setSaveStatus("Save failed. Your entries remain here. Retry Continue or Back.");return;}finally{savingRef.current=false;setSaving(false);}}
  setStep(n);try{sessionStorage.setItem(stepKey,String(n));}catch{}}
  const [declared,setDeclared]=useState(payload.declaration==="accepted");
@@ -64,15 +68,16 @@ export function V3IntakeWizard({id,revision,grade,route,label,fields,payload,ema
  {declared&&<input type="hidden" name="field_declaration" value="accepted"/>}
  <p>Step {step+1} of {steps.length} · {complete} of {required} required fields entered</p>
  <progress className="nw-v3-progress" aria-label="Required intake fields completed" value={complete} max={Math.max(1,required)}/>
- <IntakeSteps steps={steps} step={step} setStep={navigate} saving={saving}/>
+ <IntakeSteps steps={steps} step={step} setStep={navigate} saving={saving||uploadBusy}/>
  <fieldset disabled={saving} className="nw-v3-step-body"><h3>{steps[step]}</h3>
- {step===0&&<>{ordinary?<><p>Enter names as shown on your identification. Use fictional details in this preview.</p>{payload.name&&!payload.first_name&&!payload.surname&&<p className="nw-notice">Previously entered name: {payload.name}. Please separate and confirm the names; no automatic name splitting is used.</p>}{payload.contact&&!payload.phone&&<p>Previously entered contact: {payload.contact}. Enter the telephone number separately.</p>}<div className="nw-fields">{personal.slice(0,8).map(control)}</div>
+ {step===0&&<>{ordinary?<>{picker("passport")}<p>Enter names as shown on your identification. Use fictional details in this preview.</p>{payload.name&&!payload.first_name&&!payload.surname&&<p className="nw-notice">Previously entered name: {payload.name}. Please separate and confirm the names; no automatic name splitting is used.</p>}{payload.contact&&!payload.phone&&<p>Previously entered contact: {payload.contact}. Enter the telephone number separately.</p>}<div className="nw-fields">{personal.slice(0,8).map(control)}</div>
  <article className="nw-qualification"><h3>Name arrangement for certification</h3><label><input type="radio" checked={values.name_order==="first"} onChange={()=>set("name_order","first")}/> First name – Other names – Surname</label><label><input type="radio" checked={values.name_order==="surname"} onChange={()=>set("name_order","surname")}/> Surname – First name – Other names</label><div className="nw-v3-name-preview"><small>Certificate name preview</small><h2>{full||"Your full name"}</h2></div><label><input type="checkbox" checked={confirmed} disabled={!values.first_name?.trim()||!values.surname?.trim()} onChange={e=>{setConfirmed(e.target.checked);setDeclared(false);}}/> I confirm the spelling and arrangement of my names.</label></article>
  <h3>Contact information</h3><div className="nw-fields"><label className="nw-outlined-field"><span className="nw-field-caption">Registered account email</span><input type="email" readOnly value={email}/></label>{personal.slice(8).map(control)}</div>{!phoneValid&&values.phone&&<p role="status">Enter a telephone number with 7–15 digits, optionally including country code.</p>}</>:<div className="nw-fields">{personal.map(control)}</div>}</>}
  {step===1&&<><div className="nw-fields">{fields.map(f=><RouteControl key={f.field_key} f={f} route={route} values={values} set={set}/>)}{route==="ST1"&&<StudyYear values={values} set={set}/>}</div><p>Use a standard catalogue entry wherever available. Unlisted entries remain subject to institutional review. Evidence references are not proof of authenticity.</p></>}
  {ordinary&&step===2&&<><p>Financial support is optional and is not a professional endorsement.</p>{Object.entries(fundingLabels).map(([k,v])=><label key={k}><input type="radio" checked={values.funding_preference===k} onChange={()=>set("funding_preference",k)}/> {v}</label>)}{values.funding_preference!=="self"&&<BenefactorFields values={values} set={set} email={email}/>}</>}
- {step===steps.length-1&&<><V3ApplicationDocument label={label} route={route} id={id} revision={rev} grade={grade} fields={fields} values={{...values,declaration:declared?"accepted":""}} email={email} state="draft"/>{missing.length>0&&<p role="status">Complete the required information: {missing.map(f=>friendlyLabel(f,route)).join(", ")}.</p>}{ordinary&&!confirmed&&<p>Confirm your certificate name in Personal details.</p>}{!phoneValid&&<p>Check the telephone number.</p>}{!sponsorshipComplete&&<p role="status">Complete the benefactor details and contact permission in Financial sponsorship.</p>}{!standardStatus&&<p role="status">Select a standard academic or training status.</p>}<label><input type="checkbox" checked={declared} onChange={e=>setDeclared(e.target.checked)}/> I affirm the information for this {label} is complete and accurate for the fictional test. Evidence references do not establish authenticity.</label><p>Validation locks the test intake. Supporting evidence and independent verification remain separate. This is not a membership decision.</p></>}
- </fieldset><IntakeControls step={step} last={steps.length-1} setStep={navigate} saving={saving} status={saveStatus} canLock={missing.length===0&&declared&&phoneValid&&sponsorshipComplete&&standardStatus&&(!ordinary||confirmed)}/>
+ {step===steps.length-2&&picker("documents")}
+ {step===steps.length-1&&<><V3ApplicationDocument label={label} route={route} id={id} revision={rev} grade={grade} fields={fields} values={{...values,declaration:declared?"accepted":""}} email={email} state="draft" photo={photo} files={files}/>{missing.length>0&&<p role="status">Complete the required information: {missing.map(f=>friendlyLabel(f,route)).join(", ")}.</p>}{ordinary&&!confirmed&&<p>Confirm your certificate name in Personal details.</p>}{!phoneValid&&<p>Check the telephone number.</p>}{!sponsorshipComplete&&<p role="status">Complete the benefactor details and contact permission in Financial sponsorship.</p>}{!standardStatus&&<p role="status">Select a standard academic or training status.</p>}<label><input type="checkbox" checked={declared} onChange={e=>setDeclared(e.target.checked)}/> I affirm the information for this {label} is complete and accurate for the fictional test. Evidence references do not establish authenticity.</label><p>Validation locks the test intake and the uploaded document inventory. Malware scanning and independent verification remain separate. This is not a membership decision.</p></>}
+ </fieldset><IntakeControls step={step} last={steps.length-1} setStep={navigate} saving={saving||uploadBusy} status={saveStatus} canLock={files!==null&&missing.length===0&&declared&&phoneValid&&sponsorshipComplete&&standardStatus&&(!ordinary||confirmed)}/>
  <small>Changes save automatically when you use Continue, Back or the step navigation. If you leave without changing steps, unsaved edits may be lost.</small>
  </form>;
 }
