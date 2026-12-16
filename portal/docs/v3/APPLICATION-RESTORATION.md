@@ -55,6 +55,10 @@ Baseline e2656eb; retain V2 applicant design and controls, implement the parent 
 - Existing production-side test secret is used through a separate authenticated bridge candidate; do not copy secrets into the shared preview. Requires coordinated migration and bridge deployment. No gateway transaction executed in this round.
 - Reviewer draft and correction controls now use explicit applicant/nominator ownership, not merely the presence of a form profile.
 
+- The sandbox initial fee gate is current-revision and provider-verified; a reversal, stale revision, correction or amount mismatch blocks it. Actual fee clearance is separately displayed and is never written by the sandbox service.
+- Production companion commit: 3ecc39932e1f1a53d4116ffbbb3dfeea8f855fc1. Manual return to preview and verify; automatic signed webhook reconciliation not included. The companion is staged, not deployed.
+- SQL regression script included below; run on test copy only.
+
 ## Before deployment (release blockers)
 1. Apply SQL 009 to an isolated test database with same baseline; test owner upload/read/delete, wrong case/route/role, anonymous access, duplicate passport, size/MIME, concurrent upload/lock, post-lock immutability, legacy storage access and snapshot linkage. Do not apply to live shared database until accepted.
 2. Wire scanner and restricted reviewer viewing, scan digest and independent verification, correction and supersession. The scan gate blocks acceptance until then.

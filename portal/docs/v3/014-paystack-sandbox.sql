@@ -61,6 +61,43 @@ create function public.v3_payment_test_finish(p_reference text,p_url text) retur
 create function public.v3_payment_test_record(p_reference text,p_provider_id text,p_amount bigint,p_currency text,p_domain text,p_status text,p_email text,p_paid_at timestamptz) returns boolean language sql security invoker set search_path='' as $$select nimena_v3_config.payment_test_record(p_reference,p_provider_id,p_amount,p_currency,p_domain,p_status,p_email,p_paid_at)$$;
 revoke all on function nimena_v3_config.payment_test_dispatch(text,jsonb),nimena_v3_config.payment_test_finish(text,text),nimena_v3_config.payment_test_record(text,text,bigint,text,text,text,text,timestamptz),public.v3_payment_test_finish(text,text),public.v3_payment_test_record(text,text,bigint,text,text,text,text,timestamptz) from public,anon,authenticated,service_role;
 grant execute on function nimena_v3_config.payment_test_finish(text,text),nimena_v3_config.payment_test_record(text,text,bigint,text,text,text,text,timestamptz),public.v3_payment_test_finish(text,text),public.v3_payment_test_record(text,text,bigint,text,text,text,text,timestamptz) to service_role;
+-- This gate is for the controlled preview only. No live payment or standing is established.
+create function nimena_v3_config.payment_test_clear(p_case uuid) returns boolean language sql stable set search_path='' as $$
+select coalesce((select case when c.grade='honorary' then true else
+ exists(select 1 from nimena_v3_config.payment_test_attempts a join nimena_v3_config.monetary_catalogue t on t.rule_version=c.rule_version and t.charge_code=a.charge_code and t.basis=c.grade
+ where a.case_id=c.id and a.case_revision=c.revision and a.payer_id=c.owner_id and a.state='verified'
+ and a.provider_id is not null and a.paid_at is not null and a.amount_minor=t.amount_minor and a.currency=t.currency
+ and t.charge_code=case c.grade when 'student' then 'A004' when 'graduate' then 'A003' when 'associate' then 'A005' end)
+ end from nimena_v3_config.intake_cases c where c.id=p_case and c.state='test_ready' and not exists(select 1 from nimena_v3_config.correction_requests q where q.case_id=c.id and q.state in ('requested','editing'))),false);
+$$;
+revoke all on function nimena_v3_config.payment_test_clear(uuid) from public,anon,authenticated,service_role;
+create or replace function nimena_v3_config.institutional_gates(p_case uuid) returns jsonb language plpgsql stable set search_path='' as $$
+declare c nimena_v3_config.intake_cases%rowtype; pol nimena_v3_config.institutional_policy%rowtype; docs boolean:=false; merits boolean:=false; finance_ok boolean;
+begin
+ select * into c from nimena_v3_config.intake_cases where id=p_case;if not found then return '{}'::jsonb;end if;
+ select * into pol from nimena_v3_config.institutional_policy where rule_version=c.rule_version and route_code=c.route_code and enabled;
+ finance_ok:=c.grade='honorary' or exists(select 1 from nimena_v3_config.initial_payment_clearances pay
+ join nimena_v3_config.monetary_catalogue t on t.rule_version=c.rule_version and t.charge_code=pay.charge_code and t.basis=c.grade
+ where pay.case_id=c.id and pay.case_revision=c.revision and pay.revoked_at is null and t.enabled and t.actual_commencement_on<=current_date
+ and t.charge_code in ('A001','A002','A003','A004','A005') and t.amount_minor=pay.amount_minor and t.currency=pay.currency);
+ if pol.enabled then
+ docs:=not exists(select 1 from unnest(pol.evidence_criteria) k(criterion) where not exists(
+ select 1 from nimena_v3_config.evidence_items e join lateral
+ (select f.status,f.details from nimena_v3_config.evidence_findings f where f.evidence_id=e.id order by f.recorded_at desc,f.id desc limit 1) v on true
+ where e.case_id=c.id and e.case_revision=c.revision and e.criterion=k.criterion and v.status='verified_accepted'
+ and v.details @> '{"authenticity":"confirmed","validity":"confirmed","level_relevance":"satisfied","acceptance":"accepted"}'
+ and (not(e.metadata?'storage_object_id') or e.metadata->>'scan_state'='clean')));
+ merits:=not exists(select 1 from unnest(pol.professional_criteria) k(criterion) where not exists(
+ select 1 from (select f.* from nimena_v3_config.professional_findings f where f.case_id=c.id and f.case_revision=c.revision and f.criterion=k.criterion order by f.recorded_at desc,f.id desc limit 1) f
+ join nimena_v3_config.evidence_items e on e.id=f.evidence_id and e.case_id=c.id and e.case_revision=c.revision
+ join lateral (select v.id,v.status from nimena_v3_config.evidence_findings v where v.evidence_id=e.id order by v.recorded_at desc,v.id desc limit 1) v on true
+ where f.finding='M' and v.id=f.verification_id and v.status='verified_accepted'));
+ end if;
+ return jsonb_build_object('policy',coalesce(pol.enabled,false),'initial_finance',nimena_v3_config.payment_test_clear(c.id),'actual_fee_clearance',finance_ok,'evidence',docs,'professional',merits,
+ 'sponsorship_or_nomination',case when c.grade='honorary' then nimena_v3_config.nomination_clear(c.id) else nimena_v3_config.professional_sponsorship_clear(c.id) end,
+ 'cm3_independent',c.route_code<>'CM3','revision_current',c.state='test_ready' and not exists(select 1 from nimena_v3_config.correction_requests q where q.case_id=c.id and q.state in ('requested','editing')));
+end$$;
+
 CREATE OR REPLACE FUNCTION nimena_v3_config.shared_dispatch(op text, p jsonb)
  RETURNS jsonb
  LANGUAGE plpgsql
