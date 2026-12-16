@@ -1,16 +1,18 @@
 "use client";
-import {useState} from "react";
+import {useState,useEffect} from "react";
 export const practiceTypes = ["Shore-based","Seagoing","Offshore","Shipyard / dry dock","Internship / cadetship","Other"] as const;
 export type Experience={employer:string;position:string;practice_type:string;start_date:string;end_date:string;current:boolean;responsibilities:string;projects:string};
 const blank=():Experience=>({employer:"",position:"",practice_type:"",start_date:"",end_date:"",current:false,responsibilities:"",projects:""});
-export function ExperienceEditor({initial,legacy}:{initial:Experience[];legacy:string}){
- const [rows,setRows]=useState(()=>initial.length?initial.map((r,i)=>({...r,id:i})):[{...blank(),id:0}]);
+export function ExperienceEditor({initial,legacy,onRecordsChange}:{initial:Experience[];legacy:string;onRecordsChange?:(raw:string)=>void}){
+ const [rows,setRows]=useState(()=>initial.length?initial.map((r,i)=>({...r,id:i})):onRecordsChange?[]:[{...blank(),id:0}]);
  const [next,setNext]=useState(rows.length);
  const change=(id:number,patch:Partial<Experience>)=>setRows(old=>old.map(r=>r.id===id?{...r,...patch}:r));
  const today=new Date().toISOString().slice(0,10);
+ const serialized=JSON.stringify(rows.map(({id,...r})=>r));
+ useEffect(()=>{onRecordsChange?.(serialized);},[serialized,onRecordsChange]);
  return <><p>Enter each employment or supervised training period separately. Include relevant technical responsibilities.</p>
  {legacy&&<details className="nw-policy-guidance"><summary>Previously saved experience notes</summary><p style={{whiteSpace:"pre-wrap"}}>{legacy}</p><p>Use these notes to complete your records. The original notes are retained.</p></details>}
- <input type="hidden" name="experience_records" value={JSON.stringify(rows.map(({id,...r})=>r))}/>
+ <input type="hidden" name="experience_records" value={serialized}/>
  {rows.map((r,i)=><fieldset className="nw-qualification" key={r.id}><legend>Experience {i+1}</legend><div className="nw-fields">
  <label className="nw-outlined-field"><span className="nw-field-caption">Employer or organisation</span><input required maxLength={200} value={r.employer} onChange={e=>change(r.id,{employer:e.target.value})}/></label>
  <label className="nw-outlined-field"><span className="nw-field-caption">Position or rank</span><input required maxLength={150} value={r.position} onChange={e=>change(r.id,{position:e.target.value})}/></label>

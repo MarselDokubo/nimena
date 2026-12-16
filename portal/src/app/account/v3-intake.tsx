@@ -1,5 +1,7 @@
 "use client";
-import {useState,useRef,useEffect} from "react";
+import {useState,useRef,useEffect,useCallback} from "react";
+import {V3StructuredEditors} from "./v3-structured-editors";
+import {applicableRecords,validateStructuredRecords,type RecordKey} from "@/lib/v3-structured-records";
 import {useFormStatus} from "react-dom";
 import {PendingButton} from "@/components/pending-button";
 import {revisedAction,saveV3Draft} from "./v3-actions";
@@ -34,23 +36,26 @@ export function V3ApplicationSelector({forms,routes,nomination}:{forms:Form[];ro
 type WizardProps={id:string;revision:number;grade:string;route:string;label:string;fields:Field[];payload:Record<string,string>;email:string;initialFiles:V3File[]|null;initialPhoto:V3Photo|null};
 export function V3IntakeWizard({id,revision,grade,route,label,fields,payload,email,initialFiles,initialPhoto}:WizardProps){
  const ordinary=grade!=="honorary";
- const steps=ordinary?["Personal details","Academic / route information","Financial sponsorship","Supporting documents","Review and declaration"]:["Nominator details","Nomination information","Supporting documents","Review and declaration"];
+ const steps=ordinary?["Personal details","Academic / route information","Qualifications and experience","Financial sponsorship","Supporting documents","Review and declaration"]:["Nominator details","Nomination information","Supporting documents","Review and declaration"];
  const [step,setStep]=useState(0),[values,setValues]=useState<Record<string,string>>(()=>({...payload,name_order:payload.name_order||"first",funding_preference:payload.funding_preference||"self"}));
  const [files,setFiles]=useState(initialFiles),[photo,setPhoto]=useState(initialPhoto),[uploadBusy,setUploadBusy]=useState(false);
- const picker=(mode:"passport"|"documents")=><V3EvidencePicker id={id} route={route} fields={fields} files={files} photo={photo} mode={mode} onFiles={setFiles} onPhoto={setPhoto} onBusy={setUploadBusy}/>;
+ const picker=(mode:"passport"|"documents")=><V3EvidencePicker id={id} route={route} fields={fields} files={files} photo={photo} mode={mode} onFiles={next=>{setFiles(next);setDeclared(false);}} onPhoto={setPhoto} onBusy={setUploadBusy}/>;
  const formRef=useRef<HTMLFormElement>(null),savingRef=useRef(false),savedSignature=useRef("");
  const [rev,setRev]=useState(revision),[saveStatus,setSaveStatus]=useState(""),[saving,setSaving]=useState(false);
- const stepKey="nimena-v3-step:"+id;
+ const stepKey="nimena-v3-step-a2:"+id;
  useEffect(()=>{try{const n=Number(sessionStorage.getItem(stepKey));if(Number.isInteger(n)&&n>=0&&n<steps.length)setStep(n);}catch{}},[stepKey,steps.length]);
  useEffect(()=>{if(formRef.current)savedSignature.current=JSON.stringify(Array.from(new FormData(formRef.current).entries()).filter(([k])=>k.startsWith("field_")));},[]);
  async function navigate(n:number){if(savingRef.current||uploadBusy||!formRef.current)return;const fd=new FormData(formRef.current);const signature=JSON.stringify(Array.from(fd.entries()).filter(([k])=>k.startsWith("field_")));
  if(signature!==savedSignature.current){savingRef.current=true;setSaving(true);setSaveStatus("Saving changes…");try{const r=await saveV3Draft(fd);if(!r.ok||r.revision===undefined){setSaveStatus(r.errors?.join(" ")||"Save failed. Your entries remain here. Retry Continue or Back.");return;}setRev(r.revision);savedSignature.current=signature;setSaveStatus("All changes saved");}catch{setSaveStatus("Save failed. Your entries remain here. Retry Continue or Back.");return;}finally{savingRef.current=false;setSaving(false);}}
+ if(n!==steps.length-1)setDeclared(false);
  setStep(n);try{sessionStorage.setItem(stepKey,String(n));}catch{}}
  const [declared,setDeclared]=useState(payload.declaration==="accepted");
  const [confirmed,setConfirmed]=useState(payload.name_confirmed==="yes");
  const personal=ordinary?identityFields:[{field_key:"name",label:"Nominator name",required:true},{field_key:"contact",label:"Nominator contact information",required:true}];
  const allFields=[...personal,...fields];
  const set=(k:string,v:string)=>{setValues(old=>({...old,[k]:v}));setDeclared(false);if(["first_name","surname","other_names","name_order"].includes(k))setConfirmed(false);};
+ const changeRecords=useCallback((key:RecordKey,raw:string)=>{setValues(old=>(old[key]||"[]")===raw?old:{...old,[key]:raw});},[]);
+ const recordErrors=validateStructuredRecords(route,values,true);
  const missing=allFields.filter(f=>f.required&&(!values[f.field_key]?.trim()||(f.field_key==="dates"&&!/^\d{4}-\d{2}-\d{2} \/ \d{4}-\d{2}-\d{2}$/.test(values[f.field_key]))));
  const phoneValid=!ordinary||(/^[+0-9() .-]{7,30}$/.test(values.phone||"")&&(values.phone||"").replace(/[^0-9]/g,"").length>=7&&(values.phone||"").replace(/[^0-9]/g,"").length<=15);
  const complete=allFields.filter(f=>f.required&&values[f.field_key]?.trim()).length;
@@ -65,6 +70,7 @@ export function V3IntakeWizard({id,revision,grade,route,label,fields,payload,ema
  {allFields.map(f=><input key={f.field_key} type="hidden" name={"field_"+f.field_key} value={values[f.field_key]||""}/>)}
  {ordinary&&<><input type="hidden" name="field_identity_schema" value="2"/><input type="hidden" name="field_name_order" value={values.name_order}/><input type="hidden" name="field_name_confirmed" value={confirmed?"yes":"no"}/><input type="hidden" name="field_funding_preference" value={values.funding_preference}/><input type="hidden" name="field_name" value={full||payload.name||""}/><input type="hidden" name="field_contact" value={values.phone||payload.contact||""}/></>}
  {ordinary&&<><input type="hidden" name="field_intake_ui" value="3"/>{route==="ST1"&&<input type="hidden" name="field_study_year" value={values.study_year||""}/>} {values.funding_preference!=="self"&&["benefactor_first","benefactor_surname","benefactor_email","benefactor_phone","benefactor_relationship","benefactor_organisation","benefactor_purpose","benefactor_amount","benefactor_consent"].map(k=><input key={k} type="hidden" name={"field_"+k} value={values[k]||""}/>)}</>}
+ {applicableRecords(route).map(key=><input key={key} type="hidden" name={"field_"+key} value={values[key]||"[]"}/>)}
  {declared&&<input type="hidden" name="field_declaration" value="accepted"/>}
  <p>Step {step+1} of {steps.length} · {complete} of {required} required fields entered</p>
  <progress className="nw-v3-progress" aria-label="Required intake fields completed" value={complete} max={Math.max(1,required)}/>
@@ -74,10 +80,11 @@ export function V3IntakeWizard({id,revision,grade,route,label,fields,payload,ema
  <article className="nw-qualification"><h3>Name arrangement for certification</h3><label><input type="radio" checked={values.name_order==="first"} onChange={()=>set("name_order","first")}/> First name – Other names – Surname</label><label><input type="radio" checked={values.name_order==="surname"} onChange={()=>set("name_order","surname")}/> Surname – First name – Other names</label><div className="nw-v3-name-preview"><small>Certificate name preview</small><h2>{full||"Your full name"}</h2></div><label><input type="checkbox" checked={confirmed} disabled={!values.first_name?.trim()||!values.surname?.trim()} onChange={e=>{setConfirmed(e.target.checked);setDeclared(false);}}/> I confirm the spelling and arrangement of my names.</label></article>
  <h3>Contact information</h3><div className="nw-fields"><label className="nw-outlined-field"><span className="nw-field-caption">Registered account email</span><input type="email" readOnly value={email}/></label>{personal.slice(8).map(control)}</div>{!phoneValid&&values.phone&&<p role="status">Enter a telephone number with 7–15 digits, optionally including country code.</p>}</>:<div className="nw-fields">{personal.map(control)}</div>}</>}
  {step===1&&<><div className="nw-fields">{fields.map(f=><RouteControl key={f.field_key} f={f} route={route} values={values} set={set}/>)}{route==="ST1"&&<StudyYear values={values} set={set}/>}</div><p>Use a standard catalogue entry wherever available. Unlisted entries remain subject to institutional review. Evidence references are not proof of authenticity.</p></>}
- {ordinary&&step===2&&<><p>Financial support is optional and is not a professional endorsement.</p>{Object.entries(fundingLabels).map(([k,v])=><label key={k}><input type="radio" checked={values.funding_preference===k} onChange={()=>set("funding_preference",k)}/> {v}</label>)}{values.funding_preference!=="self"&&<BenefactorFields values={values} set={set} email={email}/>}</>}
+ {ordinary&&step===2&&<V3StructuredEditors route={route} values={values} onChange={changeRecords}/>}
+ {ordinary&&step===3&&<><p>Financial support is optional and is not a professional endorsement.</p>{Object.entries(fundingLabels).map(([k,v])=><label key={k}><input type="radio" checked={values.funding_preference===k} onChange={()=>set("funding_preference",k)}/> {v}</label>)}{values.funding_preference!=="self"&&<BenefactorFields values={values} set={set} email={email}/>}</>}
  {step===steps.length-2&&picker("documents")}
- {step===steps.length-1&&<><V3ApplicationDocument label={label} route={route} id={id} revision={rev} grade={grade} fields={fields} values={{...values,declaration:declared?"accepted":""}} email={email} state="draft" photo={photo} files={files}/>{missing.length>0&&<p role="status">Complete the required information: {missing.map(f=>friendlyLabel(f,route)).join(", ")}.</p>}{ordinary&&!confirmed&&<p>Confirm your certificate name in Personal details.</p>}{!phoneValid&&<p>Check the telephone number.</p>}{!sponsorshipComplete&&<p role="status">Complete the benefactor details and contact permission in Financial sponsorship.</p>}{!standardStatus&&<p role="status">Select a standard academic or training status.</p>}<label><input type="checkbox" checked={declared} onChange={e=>setDeclared(e.target.checked)}/> I affirm the information for this {label} is complete and accurate for the fictional test. Evidence references do not establish authenticity.</label><p>Validation locks the test intake and the uploaded document inventory. Malware scanning and independent verification remain separate. This is not a membership decision.</p></>}
- </fieldset><IntakeControls step={step} last={steps.length-1} setStep={navigate} saving={saving||uploadBusy} status={saveStatus} canLock={files!==null&&missing.length===0&&declared&&phoneValid&&sponsorshipComplete&&standardStatus&&(!ordinary||confirmed)}/>
+ {step===steps.length-1&&<><V3ApplicationDocument label={label} route={route} id={id} revision={rev} grade={grade} fields={fields} values={{...values,declaration:declared?"accepted":""}} email={email} state="draft" photo={photo} files={files}/>{recordErrors.length>0&&<div role="alert"><p>Review the structured records:</p><ul>{recordErrors.map((error,j)=><li key={j}>{error}</li>)}</ul></div>}{missing.length>0&&<p role="status">Complete the required information: {missing.map(f=>friendlyLabel(f,route)).join(", ")}.</p>}{ordinary&&!confirmed&&<p>Confirm your certificate name in Personal details.</p>}{!phoneValid&&<p>Check the telephone number.</p>}{!sponsorshipComplete&&<p role="status">Complete the benefactor details and contact permission in Financial sponsorship.</p>}{!standardStatus&&<p role="status">Select a standard academic or training status.</p>}<label><input type="checkbox" checked={declared} onChange={e=>setDeclared(e.target.checked)}/> I affirm the information for this {label} is complete and accurate for the fictional test. Evidence references do not establish authenticity.</label><p>Validation locks the test intake and the uploaded document inventory. Malware scanning and independent verification remain separate. This is not a membership decision.</p></>}
+ </fieldset><IntakeControls step={step} last={steps.length-1} setStep={navigate} saving={saving||uploadBusy} status={saveStatus} canLock={files!==null&&recordErrors.length===0&&missing.length===0&&declared&&phoneValid&&sponsorshipComplete&&standardStatus&&(!ordinary||confirmed)}/>
  <small>Changes save automatically when you use Continue, Back or the step navigation. If you leave without changing steps, unsaved edits may be lost.</small>
  </form>;
 }

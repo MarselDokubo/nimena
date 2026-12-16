@@ -1,16 +1,18 @@
 "use client";
-import { useState } from "react";
+import { useState,useEffect } from "react";
 import {AcademicSelect} from "./academic-select";
 import {academicFields,canonicalAcademicValue} from "@/lib/academic-catalog";
 export type Qualification={institution:string;qualification:string;discipline:string;award_year:string;status:string};
 const blank=():Qualification=>({institution:"",qualification:"",discipline:"",award_year:"",status:"awarded"});
-export function QualificationEditor({initial,legacy,controlled=false}:{initial:Qualification[];legacy:string;controlled?:boolean}){
- const [rows,setRows]=useState(()=>initial.length?initial.map((q,i)=>({...q,...(controlled?Object.fromEntries(academicFields.map(k=>[k,canonicalAcademicValue(k,q[k])||q[k]])):{}),id:i})): [{...blank(),id:0}]);
+export function QualificationEditor({initial,legacy,controlled=false,onRecordsChange}:{initial:Qualification[];legacy:string;controlled?:boolean;onRecordsChange?:(raw:string)=>void}){
+ const [rows,setRows]=useState(()=>initial.length?initial.map((q,i)=>({...q,...(controlled?Object.fromEntries(academicFields.map(k=>[k,canonicalAcademicValue(k,q[k])||q[k]])):{}),id:i})):onRecordsChange?[]:[{...blank(),id:0}]);
  const [next,setNext]=useState(rows.length);
  const update=(id:number,field:keyof Qualification,value:string)=>setRows(old=>old.map(q=>q.id===id?{...q,[field]:value}:q));
+ const serialized=JSON.stringify(rows.map(({id,...q})=>controlled?{...q,...Object.fromEntries(academicFields.map(k=>[k,canonicalAcademicValue(k,q[k])||q[k].trim()])),catalog_review_fields:academicFields.filter(k=>!canonicalAcademicValue(k,q[k]))}:q));
+ useEffect(()=>{onRecordsChange?.(serialized);},[serialized,onRecordsChange]);
  return <><p>Enter each qualification separately. If you are currently studying, select In progress.</p>
  {legacy&&<details className="nw-policy-guidance"><summary>Previously saved qualification notes</summary><p style={{whiteSpace:"pre-wrap"}}>{legacy}</p><p>Use these notes to complete the structured records. Your original notes are retained.</p></details>}
- <input type="hidden" name="qualification_records" value={JSON.stringify(rows.map(({id,...q})=>controlled?{...q,...Object.fromEntries(academicFields.map(k=>[k,canonicalAcademicValue(k,q[k])||q[k].trim()])),catalog_review_fields:academicFields.filter(k=>!canonicalAcademicValue(k,q[k]))}:q))}/>
+ <input type="hidden" name="qualification_records" value={serialized}/>
  {rows.map((q,i)=><fieldset className="nw-qualification" key={q.id}><legend>Qualification {i+1}</legend><div className="nw-fields">
  {controlled?<>{academicFields.map(k=><AcademicSelect key={k} field={k} label={k==="institution"?"Institution":k==="qualification"?"Qualification":"Course or discipline"} value={q[k]} onChange={v=>update(q.id,k,v)}/>)}</>:<> <label className="nw-outlined-field"><span className="nw-field-caption">Institution</span><input required maxLength={200} value={q.institution} onChange={e=>update(q.id,"institution",e.target.value)}/></label>
  <label className="nw-outlined-field"><span className="nw-field-caption">Qualification</span><input required maxLength={150} value={q.qualification} onChange={e=>update(q.id,"qualification",e.target.value)}/></label>

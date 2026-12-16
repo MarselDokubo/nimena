@@ -6,6 +6,7 @@ import {currentAccount,sessionCookie} from "@/lib/account-session";
 import {cookies} from "next/headers";
 import {certificateName} from "./v3-identity";
 import {canonicalAcademicValue} from "@/lib/academic-catalog";
+import {validateStructuredRecords} from "@/lib/v3-structured-records";
 
 const root="/account?workspace=revised";
 async function normalizedIntake(form:FormData,email:string){
@@ -29,7 +30,10 @@ export async function saveV3Draft(form:FormData):Promise<{ok:boolean;revision?:n
  const detail=await revisedRequest("detail",{case_id:caseId});
  if(!detail?.case||detail.case.state!=="draft"||detail.case.revision!==revision||detail.assigned)return {ok:false,errors:["Draft changed or is no longer editable. Reload before retrying."]};
  form.set("route",detail.case.route_code);
- const r=await revisedRequest("save",{case_id:caseId,revision,payload:await normalizedIntake(form,account.email)});
+ const payload=await normalizedIntake(form,account.email);
+ const errors=validateStructuredRecords(detail.case.route_code,payload,false);
+ if(errors.length)return {ok:false,errors};
+ const r=await revisedRequest("save",{case_id:caseId,revision,payload});
  if(!r||!Number.isInteger(r.case?.revision))return {ok:false,errors:Array.isArray(r?.errors)?r.errors:undefined};
  return {ok:true,revision:r.case.revision};
 }
@@ -58,6 +62,7 @@ export async function revisedAction(form:FormData){
   if(!detail?.case||detail.assigned)redirect(root+"&result=invalid");
   form.set("route",detail.case.route_code);
   const data=await normalizedIntake(form,account.email);
+  if(validateStructuredRecords(detail.case.route_code,data,op==="ready").length)redirect(root+"&case="+encodeURIComponent(caseId)+"&result=incomplete");
   p.payload=data;
  }else if(op==="request_benefactor"){p.email=String(form.get("email")||"");p.purpose=String(form.get("purpose")||"");const amount=String(form.get("amount_ngn")||"");p.limit_kobo=/^\d{1,9}(\.\d{1,2})?$/.test(amount)?String(Math.round(Number(amount)*100)):"";p.consent=String(form.get("consent")||"");}
  else if(op==="respond"){p.id=String(form.get("id")||"");p.decision=String(form.get("decision")||"");}
