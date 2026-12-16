@@ -69,7 +69,7 @@ begin
  'verified_minor',(select coalesce(sum(amount_minor),0) from nimena_v3_config.payment_test_attempts where state='verified' and currency='NGN'),
  'active_tariffs',(select count(*) from nimena_v3_config.monetary_catalogue where enabled and actual_commencement_on<=current_date),
  'certificate_drafts',(select count(*) from nimena_v3_config.test_certificate_drafts),
- 'grade_stages',(select coalesce(jsonb_agg(to_jsonb(x)),'[]') from (select grade,nimena_v3_config.institutional_stage(id,revision) as stage,count(*) from nimena_v3_config.intake_cases group by 1,2 order by 1,2) x),
+ 'grade_stages',(select coalesce(jsonb_agg(to_jsonb(x)),'[]') from (select grade,case when state='draft' then 'draft' else nimena_v3_config.institutional_stage(id,revision) end as stage,count(*) from nimena_v3_config.intake_cases group by 1,2 order by 1,2) x),
  'payment_states',(select coalesce(jsonb_agg(to_jsonb(x)),'[]') from (select state,count(*),sum(amount_minor) as amount_minor from nimena_v3_config.payment_test_attempts group by state order by state) x),
  'evidence_states',(select coalesce(jsonb_agg(to_jsonb(x)),'[]') from (select coalesce(metadata->>'scan_state','reference_only') as state,count(*) from nimena_v3_config.evidence_items group by 1 order by 1) x),
  'benefactor_states',(select coalesce(jsonb_agg(to_jsonb(x)),'[]') from (select state,count(*) from nimena_v3_config.benefactor_requests group by state order by state) x));
@@ -121,7 +121,7 @@ begin
  select * into c from nimena_v3_config.intake_cases where id=cid for update;
  if not found or c.owner_id=target_id or target_id=u or (p->>'revision')::int is distinct from c.revision or c.state<>'test_ready' then raise exception 'Current independent case assignment required';end if;
  select review_body into body_name from nimena_v3_config.form_profiles where grade=c.grade and rule_version=c.rule_version;
- if office_name is null or office_name not in ('secretariat',body_name,body_name||'_chair','national_chair','council','council_chair','finance') then raise exception 'Inapplicable office';end if;
+ if body_name is null or body_name not in ('committee','board') or office_name is null or office_name not in ('secretariat',body_name,body_name||'_chair','national_chair','council','council_chair','finance') then raise exception 'Inapplicable office';end if;
  select to_jsonb(a) into old_value from nimena_v3_config.institutional_assignments a where a.case_id=cid and a.user_id=target_id and a.office=office_name;
  if flag then
  if not nimena_v3_config.office_current(target_id,office_name) or not exists(select 1 from nimena_v3_config.actors a where a.user_id=target_id and a.enabled and a.role in ('reviewer','officer'))

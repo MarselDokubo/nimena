@@ -78,6 +78,9 @@ Baseline e2656eb; retain V2 applicant design and controls, implement the parent 
 - Appointment creation, live tariff activation, register corrections, independent directory verification and operative criterion changes are recorded as configuration requests, not automatically approved or applied. No administrative bypass of professional decisions, payment verification, membership or certificate issuance.
 - Candidate is staged, not migrated/deployed. Need authorised admin/auditor actors and positive/negative tests. Reporting CSV/PDF exports, production notifications and full institutional administration remain outstanding.
 
+- CSV export is available for the selected report page, with the same MFA/role checks and formula-injection mitigation. SQL regression assertions are staged; authenticated and database execution remain outstanding. The existing database currently has zero current system-admin role records, zero current auditor appointments and zero enabled tariffs. No new privileges have been granted.
+- Draft application counts are separated from Secretariat screening. The assignment operation rejects unknown review bodies.
+
 ## Before deployment (release blockers)
 1. Apply SQL 009 to an isolated test database with same baseline; test owner upload/read/delete, wrong case/route/role, anonymous access, duplicate passport, size/MIME, concurrent upload/lock, post-lock immutability, legacy storage access and snapshot linkage. Do not apply to live shared database until accepted.
 2. Wire scanner and restricted reviewer viewing, scan digest and independent verification, correction and supersession. The scan gate blocks acceptance until then.
