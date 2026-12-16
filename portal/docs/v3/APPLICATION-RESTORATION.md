@@ -16,6 +16,12 @@ Baseline e2656eb; retain V2 applicant design and controls, implement the parent 
 - Adds SQL 010 validation for record shape, size, applicability, dates, award status and engine power, retaining the original validator. Drafts may contain incomplete rows; final intake rejects incomplete entered rows. Records are claims, not verified service or eligibility findings.
 - Fellowship-specific publication/AGM checklist and formal contributions, exact revised minimums, controlled geography and catalogue extension, route-required record/evidence sufficiency gates and correction/resubmission remain pending. Do not infer policy approval from the restored UI.
 
+## A3 — corrections, evidence retention and guest confirmation
+- SQL 011 adds reviewer-requested corrections, applicant reopening, revision history, resubmission, old document preservation and temporary review/sponsorship pause. Storage exclusion is logical, not destruction of prior evidence. Verify exact workflow and audit with both actors.
+- Guest response production companion candidate: e2e54da4cc51723b39ab347f20438126c90c9d4c, based on 269dcc0. Reuses service-only guest RPC already present in live Supabase and existing Resend. Applicant dashboard supports upgrading the existing delivered account-login invitation to a guest invitation and displays partial commitment.
+- No new scanner infrastructure. Quarantine and clean-only acceptance remain enforced; never fabricate clean scan or verified authenticity. Real reviewer file viewing remains unavailable until the trusted scanning path is integrated. 
+- Pending: review the live guest RPC migration history and run expired/used/invalid link, OTP rate/attempt, stale revision, response and email provider tests. Do not deploy either companion until build, database and browser checks pass.
+
 ## Before deployment (release blockers)
 1. Apply SQL 009 to an isolated test database with same baseline; test owner upload/read/delete, wrong case/route/role, anonymous access, duplicate passport, size/MIME, concurrent upload/lock, post-lock immutability, legacy storage access and snapshot linkage. Do not apply to live shared database until accepted.
 2. Wire scanner and restricted reviewer viewing, scan digest and independent verification, correction and supersession. The scan gate blocks acceptance until then.

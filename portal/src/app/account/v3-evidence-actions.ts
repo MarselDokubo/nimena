@@ -49,8 +49,8 @@ export async function v3UploadEvidence(form:FormData):Promise<{error:string;docu
 }
 export async function v3RemoveEvidence(id:string,kind:string,name:string):Promise<{error:string}>{
  const s=await session(id,true);if(!s||!criterion.test(kind)||!filename.test(name))return {error:"Invalid document or draft unavailable."};
- try{const r=await fetch(s.base+"/object/"+bucket,{method:"DELETE",headers:{...s.headers,"Content-Type":"application/json"},body:JSON.stringify({prefixes:[s.account.id+"/"+id+"/"+kind+"/"+name]}),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});
- if(!r.ok)return {error:"Removal could not be confirmed."};
+ try{const r=await workflowRequest("rpc/v3_exclude_file",{p_case:id,p_path:s.account.id+"/"+id+"/"+kind+"/"+name});
+ if(!r?.ok||await r.json()!==true)return {error:"Removal could not be confirmed."};
  const list=await v3Files(id);return list&&!list.some(x=>x.criterion===kind&&x.name===name)?{error:""}:{error:"Removal could not be confirmed. Refresh before retrying."};
  }catch{return {error:"Removal could not be confirmed. Refresh before retrying."};}
 }
