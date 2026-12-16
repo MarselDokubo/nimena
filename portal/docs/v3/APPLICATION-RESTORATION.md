@@ -59,6 +59,12 @@ Baseline e2656eb; retain V2 applicant design and controls, implement the parent 
 - Production companion commit: 3ecc39932e1f1a53d4116ffbbb3dfeea8f855fc1. Manual return to preview and verify; automatic signed webhook reconciliation not included. The companion is staged, not deployed.
 - SQL regression script included below; run on test copy only.
 
+## B4 — post-approval and certificate preparation
+- SQL 015 extends sandbox payments for ordinary new Student, Graduate and Associate: application, admission, full-year subscription. Exact final-list gate for post-approval charges; full-year subscription is a test assumption only. Production companion d525a5ed5dbbd42b64b2ae0f80e2f14be5a08caa forwards the selected charge.
+- SQL 016 adds provider-verified payment packet, separate Finance reconciliation, Secretariat conditions/effective-date check and unique TEST-V3 register number. Reversal invalidates current test status. Existing members are excluded; no official register, roles, membership rights or progression number changes.
+- SQL 017 adds grade-specific approved V2 template selection, immutable register/template snapshots, draft versions, separate National Chairman certificate queue, return-for-correction, and staff-only unsigned V2 design specimen. Current database has one Graduate template and zero approved asset-complete templates. Official rendering, artifact-bound signing, endorsement, issuance, verification and recognition remain blocked. Specimen renderer is not approved typography and is not a credential.
+- Migrations and integration tests remain outstanding. No live data changes or deployment. No assumption of approved live proration, conferral amount, progression fees, waivers or financial standing.
+
 ## Before deployment (release blockers)
 1. Apply SQL 009 to an isolated test database with same baseline; test owner upload/read/delete, wrong case/route/role, anonymous access, duplicate passport, size/MIME, concurrent upload/lock, post-lock immutability, legacy storage access and snapshot linkage. Do not apply to live shared database until accepted.
 2. Wire scanner and restricted reviewer viewing, scan digest and independent verification, correction and supersession. The scan gate blocks acceptance until then.

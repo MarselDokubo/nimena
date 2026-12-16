@@ -5,6 +5,7 @@ import {V3SponsorOwner,V3SponsorWorkspace} from "./v3-sponsorship";
 import {InstitutionalStatus,InstitutionalWorkspace} from "./v3-institutional";
 import {V3PaymentPanel} from "./v3-payment-panel";
 import {PostApprovalPanel} from "./v3-post-approval";
+import {V3Certificates} from "./v3-certificates";
 import {V3Ledger} from "./v3-ledger";
 import {V3ApplicationSelector,V3IntakeWizard} from "./v3-intake";
 import {fundingLabels} from "./v3-identity";
@@ -30,7 +31,8 @@ export async function V3Workspace({email,caseId,result,view,office}:{email:strin
  if(!revisedEnabled())return <V3Shell email={email} heading="Revised membership workspace"><section className="nw-card"><h2>Workspace unavailable</h2><p>A protected preview and authorized test account are required. The existing portal is unchanged.</p></section></V3Shell>;
  const data=await revisedRequest("catalog");
  if(!data)return <V3Shell email={email} heading="Revised membership workspace"><section className="nw-card"><h2>Workspace unavailable</h2><p>Explicit isolated actor access is required.</p></section></V3Shell>;
- if(data.role==="officer"||(data.role==="reviewer"&&view==="institutional"))return <V3Shell email={email} heading="Institutional operations" nav={<><a href={root+"&view=institutional"}>Assigned institutional cases</a>{data.role==="reviewer"&&<a href={root}>Professional assessment</a>}</>}>{result&&<p role="status" className="nw-notice">{result==="institutional_saved"?"Controlled test action recorded.":"Action blocked — check authority and outstanding gates."}</p>}<InstitutionalWorkspace caseId={caseId} office={office}/></V3Shell>;
+ if(["officer","reviewer"].includes(data.role)&&view==="certificates")return <V3Shell email={email} heading="Digital certificate operations" nav={<><a href={root+"&view=institutional"}>Institutional cases</a><a href={root+"&view=certificates&office=secretariat"}>Certificate preparation</a><a href={root+"&view=certificates&office=national_chair"}>National Chairman certificate queue</a></>}>{result&&<p role="status">{result==="certificate_saved"?"Test draft action recorded.":"Certificate action unavailable."}</p>}<V3Certificates caseId={caseId} office={office}/></V3Shell>;
+ if(data.role==="officer"||(data.role==="reviewer"&&view==="institutional"))return <V3Shell email={email} heading="Institutional operations" nav={<><a href={root+"&view=institutional"}>Assigned institutional cases</a><a href={root+"&view=certificates"}>Digital certificates</a>{data.role==="reviewer"&&<a href={root}>Professional assessment</a>}</>}>{result&&<p role="status" className="nw-notice">{result==="institutional_saved"?"Controlled test action recorded.":"Action blocked — check authority and outstanding gates."}</p>}<InstitutionalWorkspace caseId={caseId} office={office}/></V3Shell>;
  if(data.role==="sponsor")return <V3Shell email={email} heading="Professional sponsorship" nav={<a href={root+"&view=sponsors"}>Sponsorship requests</a>}>{result&&<p role="status" className="nw-notice">{result==="sponsor_saved"?"Sponsor response recorded.": "Request blocked or unavailable."}</p>}<V3SponsorWorkspace caseId={caseId}/></V3Shell>;
  const forms:Form[]=data.forms||[],routes:Route[]=data.routes||[],fields:Field[]=data.fields||[],cases:Case[]=data.cases||[],invites:Invitation[]=data.invitations||[];
  const d=caseId?await revisedRequest("detail",{case_id:caseId}):null,c:Case|undefined=d?.case;
