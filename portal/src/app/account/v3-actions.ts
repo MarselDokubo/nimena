@@ -5,7 +5,7 @@ import {deliverInvitation} from "@/lib/v3-mail";
 import {currentAccount,sessionCookie} from "@/lib/account-session";
 import {cookies} from "next/headers";
 import {certificateName} from "./v3-identity";
-import {canonicalAcademicValue} from "@/lib/academic-catalog";
+import {canonicalAcademicValue,academicFields} from "@/lib/academic-catalog";
 import {validateStructuredRecords} from "@/lib/v3-structured-records";
 
 const root="/account?workspace=revised";
@@ -20,6 +20,8 @@ async function normalizedIntake(form:FormData,email:string){
  if(route==="ST1"&&data.level)data.level=canonicalAcademicValue("qualification",data.level)||data.level.trim();
  if(data.discipline)data.discipline=canonicalAcademicValue("discipline",data.discipline)||data.discipline.trim();
  if(["GM1","GM3","CM2","CM4"].includes(route)&&data.award)data.award=canonicalAcademicValue("qualification",data.award)||data.award.trim();
+ // Recompute catalogue review hints from actual structured qualification values on the server.
+ if(data.qualification_records){try{const rows:unknown=JSON.parse(data.qualification_records);if(Array.isArray(rows)&&rows.every(q=>q&&typeof q==="object"&&!Array.isArray(q)&&academicFields.every(k=>typeof q[k]==="string"))){data.qualification_records=JSON.stringify(rows.map(q=>({...q,...Object.fromEntries(academicFields.map(k=>[k,canonicalAcademicValue(k,q[k])||q[k].trim()])),catalog_review_fields:academicFields.filter(k=>!canonicalAcademicValue(k,q[k]))})));}}catch{/* Invalid input remains unchanged so validation rejects it. */}}
  if(data.funding_preference==="self")for(const k of Object.keys(data))if(k.startsWith("benefactor_"))delete data[k];
  return data;
 }

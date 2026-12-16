@@ -15,13 +15,13 @@ const validDate=(v:string,allowFuture=false)=>/^\d{4}-\d{2}-\d{2}$/.test(v)&&v>=
 export function validateStructuredRecords(route:string,values:Record<string,string>,complete:boolean):string[]{
  const errors:string[]=[];
  for(const key of recordKeys){
-  const raw=values[key];if(raw===undefined||raw==="")continue;
+  const raw=values[key];if(raw===undefined)continue;
   if(!applicableRecords(route).includes(key)){errors.push(recordTitles[key]+": not applicable to this pathway.");continue;}
   let rows:unknown;try{rows=JSON.parse(raw);}catch{rows=null;}
   if(raw.length>40000||!Array.isArray(rows)||rows.length>30){errors.push(recordTitles[key]+": invalid data or maximum 30 records exceeded.");continue;}
   const schema:Record<string,number>=recordSchemas[key];
   for(const [i,row] of rows.entries()){
-   const prefix=recordTitles[key]+" "+(i+1)+": ";
+   const prefix=recordTitles[key]+" "+(i+1)+": ",before=errors.length;
    if(!row||typeof row!=="object"||Array.isArray(row)||Object.keys(row).some(k=>!Object.hasOwn(schema,k)&&!(key==="qualification_records"&&k==="catalog_review_fields"))){errors.push(prefix+"invalid fields.");continue;}
    if(key==="qualification_records"&&row.catalog_review_fields!==undefined&&(!Array.isArray(row.catalog_review_fields)||row.catalog_review_fields.some((k:unknown)=>typeof k!=="string"||!["institution","qualification","discipline"].includes(k))))errors.push(prefix+"invalid catalogue review fields.");
    for(const [field,max] of Object.entries(schema)){
@@ -30,6 +30,7 @@ export function validateStructuredRecords(route:string,values:Record<string,stri
     if(!v.trim()){if(complete&&!optional[key].includes(field))errors.push(prefix+"enter "+(recordLabels[field]||field)+".");continue;}
     if(field.endsWith("_date")&&!validDate(v,field==="expiry_date"))errors.push(prefix+"invalid "+recordLabels[field]+".");
    }
+   if(errors.length!==before)continue;
    if(key==="qualification_records"){
     if(row.status&&!["awarded","in_progress"].includes(row.status))errors.push(prefix+"select a valid status.");
     if(row.status==="awarded"&&(complete||row.award_year)&&(!/^\d{4}$/.test(row.award_year)||Number(row.award_year)<1900||Number(row.award_year)>new Date().getFullYear()))errors.push(prefix+"enter a valid award year.");

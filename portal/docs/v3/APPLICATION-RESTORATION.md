@@ -12,6 +12,7 @@ Baseline e2656eb; retain V2 applicant design and controls, implement the parent 
 ## A2 — structured record restoration
 - Reuses the original V2 qualification, experience and background editors with optional V3 state callbacks, retaining V2 defaults.
 - Restores six record groups, searchable academic selectors, dates, current employment and maritime-specific records; saves record arrays in the existing revisioned payload and prints them in the original form sections.
+- Regression script: `node scripts/test-v3-structured-records.mjs` from the portal directory (requires installed TypeScript dependency). The script tests the JS/TS validator only, not the SQL RPC or browser.
 - Adds SQL 010 validation for record shape, size, applicability, dates, award status and engine power, retaining the original validator. Drafts may contain incomplete rows; final intake rejects incomplete entered rows. Records are claims, not verified service or eligibility findings.
 - Fellowship-specific publication/AGM checklist and formal contributions, exact revised minimums, controlled geography and catalogue extension, route-required record/evidence sufficiency gates and correction/resubmission remain pending. Do not infer policy approval from the restored UI.
 

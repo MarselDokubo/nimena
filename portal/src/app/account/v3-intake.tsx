@@ -54,7 +54,7 @@ export function V3IntakeWizard({id,revision,grade,route,label,fields,payload,ema
  const personal=ordinary?identityFields:[{field_key:"name",label:"Nominator name",required:true},{field_key:"contact",label:"Nominator contact information",required:true}];
  const allFields=[...personal,...fields];
  const set=(k:string,v:string)=>{setValues(old=>({...old,[k]:v}));setDeclared(false);if(["first_name","surname","other_names","name_order"].includes(k))setConfirmed(false);};
- const changeRecords=useCallback((key:RecordKey,raw:string)=>{setValues(old=>(old[key]||"[]")===raw?old:{...old,[key]:raw});},[]);
+ const changeRecords=useCallback((key:RecordKey,raw:string)=>{setValues(old=>(old[key]||"[]")===raw?old:{...old,[key]:raw});setDeclared(false);},[]);
  const recordErrors=validateStructuredRecords(route,values,true);
  const missing=allFields.filter(f=>f.required&&(!values[f.field_key]?.trim()||(f.field_key==="dates"&&!/^\d{4}-\d{2}-\d{2} \/ \d{4}-\d{2}-\d{2}$/.test(values[f.field_key]))));
  const phoneValid=!ordinary||(/^[+0-9() .-]{7,30}$/.test(values.phone||"")&&(values.phone||"").replace(/[^0-9]/g,"").length>=7&&(values.phone||"").replace(/[^0-9]/g,"").length<=15);
