@@ -27,6 +27,11 @@ Baseline e2656eb; retain V2 applicant design and controls, implement the parent 
 - Historical live guest migration 20261216120504 copied into docs for reproducibility; it was already applied before A3/A4 and must not be applied twice.
 - Separate actual confirmed amount is displayed in the printed application; commitment is not settlement.
 
+## A5 — reviewer verification and secure document download
+- Controlled verification method, independent authenticity/validity/relevance/acceptance findings, source reference and reason; server-side consistency checks. Reference records can be assessed independently; uploaded evidence remains quarantined.
+- Exact-case/revision reviewer download route and RLS are staged for clean documents only, with reviewer office, assignment and MFA. No scanner configured or fabricated clean verdict.
+- Retain original metadata, findings and supersession history. This package cannot pass live document acceptance until a real scanning service and verification source are available.
+
 ## Before deployment (release blockers)
 1. Apply SQL 009 to an isolated test database with same baseline; test owner upload/read/delete, wrong case/route/role, anonymous access, duplicate passport, size/MIME, concurrent upload/lock, post-lock immutability, legacy storage access and snapshot linkage. Do not apply to live shared database until accepted.
 2. Wire scanner and restricted reviewer viewing, scan digest and independent verification, correction and supersession. The scan gate blocks acceptance until then.

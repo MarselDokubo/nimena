@@ -12,6 +12,31 @@ create table nimena_v3_config.correction_requests(
 create unique index v3_one_open_correction on nimena_v3_config.correction_requests(case_id) where state in ('requested','editing');
 alter table nimena_v3_config.correction_requests enable row level security;
 revoke all on nimena_v3_config.correction_requests from public,anon,authenticated,service_role;
+-- Future scanner integration must set scan_state=clean through a trusted service.
+-- Never expose quarantined files to reviewers. Exact current revision and MFA are required.
+create function nimena_v3_config.v3_reviewer_read(p_path text) returns boolean
+language sql stable security definer set search_path='' as $
+select coalesce(auth.jwt()->>'aal'='aal2',false) and exists(
+ select 1 from nimena_v3_config.evidence_items e
+ join nimena_v3_config.intake_cases c on c.id=e.case_id and c.revision=e.case_revision and c.state='test_ready'
+ join nimena_v3_config.form_profiles f on f.rule_version=c.rule_version and f.grade=c.grade
+ join nimena_v3_config.reviewer_assignments a on a.case_id=c.id and a.reviewer_id=auth.uid() and a.enabled
+ join nimena_v3_config.reviewer_offices o on o.user_id=a.reviewer_id and o.body=f.review_body and o.enabled
+ join nimena_v3_config.actors v on v.user_id=a.reviewer_id and v.role='reviewer' and v.enabled
+ join auth.users u on u.id=v.user_id and u.email_confirmed_at is not null and not coalesce(u.is_anonymous,false) and (u.banned_until is null or u.banned_until<now())
+ where c.owner_id<>auth.uid() and e.metadata->>'storage_path'=p_path and e.metadata->>'scan_state'='clean'
+ and not exists(select 1 from nimena_v3_config.correction_requests x where x.case_id=c.id and x.state in ('requested','editing'))
+ and ((exists(select 1 from nimena_v3_config.dual_test_identities d where d.user_id=v.user_id and d.allowed_role=v.role)
+ and exists(select 1 from nimena_v2.test_access t where t.user_id=v.user_id and t.enabled))
+ or (not exists(select 1 from nimena_v3_config.dual_test_identities d where d.user_id=v.user_id)
+ and not exists(select 1 from public.user_roles r where r.user_id=v.user_id and r.revoked_at is null)
+ and not exists(select 1 from nimena_v2.test_access t where t.user_id=v.user_id)
+ and not exists(select 1 from nimena_v2.appointments a where a.user_id=v.user_id))));
+$;
+revoke all on function nimena_v3_config.v3_reviewer_read(text) from public,anon,authenticated,service_role;
+grant execute on function nimena_v3_config.v3_reviewer_read(text) to authenticated;
+create policy v3_assigned_clean_evidence_read on storage.objects for select to authenticated
+using (bucket_id='nimena-v3-evidence' and nimena_v3_config.v3_reviewer_read(name));
 create function nimena_v3_config.correction_dispatch(op text,p jsonb) returns jsonb
 language plpgsql security definer set search_path='' as $$
 declare u uuid:=auth.uid(); c nimena_v3_config.intake_cases%rowtype; req nimena_v3_config.correction_requests%rowtype;
@@ -54,6 +79,15 @@ begin
  -- A request pauses assessment, support requests and other review actions until a corrected submission is locked.
  if req.id is not null and not(own and req.state='editing' and op in ('save','ready')) then
   raise exception 'Correction in progress; resubmission required';end if;
+ if op='evidence_review' then
+  if not assigned then raise exception 'Assigned reviewer required';end if;
+  if coalesce(p->>'method','') not in ('issuing_institution','official_register','authoritative_internal_record','original_inspection','other_independent_source','not_yet_verified') then raise exception 'Select a verification method';end if;
+  if coalesce(p->>'authenticity','') not in ('confirmed','pending','not_confirmed') or coalesce(p->>'validity','') not in ('confirmed','pending','not_confirmed') or coalesce(p->>'level_relevance','') not in ('satisfied','pending','not_satisfied') or coalesce(p->>'acceptance','') not in ('accepted','pending','not_accepted') then raise exception 'Select all independent evidence findings';end if;
+  if p->>'status'='verified_accepted' and (p->>'method'='not_yet_verified' or length(btrim(coalesce(p->>'source_reference',''))) not between 3 and 2000 or p->>'authenticity'<>'confirmed' or p->>'validity'<>'confirmed' or p->>'level_relevance'<>'satisfied' or p->>'acceptance'<>'accepted') then raise exception 'Verified acceptance requires a recorded independent source and positive findings';end if;
+  if p->>'status'<>'verified_accepted' and p->>'acceptance'='accepted' then raise exception 'Inconsistent acceptance status';end if;
+  if length(coalesce(p->>'source_reference',''))>2000 then raise exception 'Source reference too long';end if;
+  p:=jsonb_set(p,'{method}',to_jsonb((p->>'method')||case when btrim(coalesce(p->>'source_reference',''))<>'' then ' — '||btrim(p->>'source_reference') else '' end));
+ end if;
  result:=nimena_v3_config.phase3(op,p);
  if op='ready' and own and req.state='editing' and result->'case'->>'state'='test_ready' and not(result?'errors') then
   update nimena_v3_config.correction_requests set state='resubmitted',resubmitted_revision=(result->'case'->>'revision')::int,resubmitted_at=now() where id=req.id;
