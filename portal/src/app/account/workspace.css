@@ -172,3 +172,13 @@
 .nw-v3 .nw-nav a{overflow-wrap:anywhere}
 .nw-v3 .nw-review-summary dd{white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-width:800px){.nw-v3 .nw-fields{grid-template-columns:minmax(0,1fr)}}
+
+/* Revised intake: single grade selection and sequential form, scoped to V3. */
+.nw-v3 .nw-v3-progress{width:100%;height:9px;accent-color:#09264c;border:0;border-radius:8px;overflow:hidden}
+.nw-v3 .nw-v3-steps{display:flex;flex-wrap:wrap;gap:8px;border-bottom:1px solid #dce3e8;padding-bottom:12px}
+.nw-v3 .nw-v3-steps button{font:inherit;text-align:left;border:1px solid #dce3e8;background:#f5f7f9;color:#153650;border-radius:4px;padding:10px 14px;cursor:pointer;flex:1 1 160px}
+.nw-v3 .nw-v3-steps button[aria-current=step]{background:#e1e9f0;border-color:#09264c;font-weight:600}
+.nw-v3 .nw-v3-intake-controls,.nw-v3 .nw-v3-intake-controls>div{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.nw-v3 .nw-v3-intake-controls{justify-content:space-between}
+.nw-v3 .nw-v3-intake-controls button{white-space:normal}
+.nw-v3 .nw-v3-intake h3{margin:0}
