@@ -33,7 +33,7 @@ export async function currentAccount() {
     if(process.env.VERCEL_ENV==="preview"&&process.env.NIMENA_V3_ISOLATED==="true"){
       const result=await fetch(config.url+"/rest/v1/rpc/v3_isolated_workspace",{headers:{...headers,"Content-Type":"application/json"},method:"POST",body:JSON.stringify({op:"catalog",p:{}}),cache:"no-store",signal:AbortSignal.timeout(8000)});
       if(!result.ok)return null;
-      const data=await result.json();if(!["applicant","nominator","reviewer","benefactor","sponsor","officer"].includes(data?.role))return null;
+      const data=await result.json();if(!["applicant","nominator","reviewer","benefactor","sponsor","officer","admin","auditor"].includes(data?.role))return null;
       roles=["v3_"+data.role];
     }else{
     const query = new URLSearchParams({ select: "role", user_id: "eq." + user.id, revoked_at: "is.null" });
