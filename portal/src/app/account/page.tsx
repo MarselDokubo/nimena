@@ -39,7 +39,7 @@ export default async function AccountPage({searchParams}:{searchParams:Promise<{
  if(!account) redirect("/");
  const {draft:notice,section,workspace,document:documentNotice,q,status,result,case:caseId,view}=await searchParams;
  if(process.env.VERCEL_ENV==="preview"&&process.env.NIMENA_V3_ISOLATED==="true"){
- if(account.aal!=="aal2"&&account.roles.some(r=>r==="v3_reviewer"||r==="v3_benefactor"))return <V3Shell email={account.email} heading="Secure your account"><MFAPanel factors={account.factors}/></V3Shell>;
+ if(account.aal!=="aal2"&&account.roles.some(r=>r==="v3_reviewer"||r==="v3_benefactor"||r==="v3_sponsor"))return <V3Shell email={account.email} heading="Secure your account"><MFAPanel factors={account.factors}/></V3Shell>;
  return <V3Workspace email={account.email} caseId={caseId} result={result} view={view}/>;
  }
  if(workspace==="revised"&&process.env.VERCEL_ENV!=="production")return <V3Workspace email={account.email} caseId={caseId} result={result} view={view}/>;

@@ -35,6 +35,13 @@ Baseline e2656eb; retain V2 applicant design and controls, implement the parent 
 ## Static consistency check
 - Corrected SQL dollar-quote delimiters and checked reviewer predicate parentheses. The migrations remain unapplied; this is not a PostgreSQL execution or integration test.
 
+## B1 — professional sponsorship
+- Reuses V2 opt-in verified directory, member roles, financial validity and Fellowship verification, plus V2-style KYC and request/clarification/withdrawal interface. Adds explicitly authorised dual-test sponsor actors only; migration assigns none.
+- Two separate sponsors, exact locked revision, MFA, KYC, private comments, historical correspondence, live standing revalidation, and a central gate for current professional assessment and CM3. Existing evidence screening may run while sponsorship is pending.
+- Ordinary Fellowship requires NIMENA Fellowship. No NSE alternative or exceptional admission route inferred; actual operative clauses needed. Honorary nomination remains blocked at professional assessment until its distinct gates are implemented.
+- Sponsor dashboard is in-portal; new email notification outbox, Secretariat verified-directory administration, complete sponsor-facing evidence redaction/access, and later institutional transition integration remain outstanding. No approved sponsor identities or financial records were created.
+- Shared database test migration only. Run SQL 012 in an isolated copy with V2 directory schema and explicit actors; test two valid distinct sponsors, MFA, stale revision, self/duplicate/ineligible selection, withdrawn/expired standing, confidentiality and correction. Current shared test directory returned zero opt-in financially current records; positive end-to-end test requires authorised fixtures.
+
 ## Before deployment (release blockers)
 1. Apply SQL 009 to an isolated test database with same baseline; test owner upload/read/delete, wrong case/route/role, anonymous access, duplicate passport, size/MIME, concurrent upload/lock, post-lock immutability, legacy storage access and snapshot linkage. Do not apply to live shared database until accepted.
 2. Wire scanner and restricted reviewer viewing, scan digest and independent verification, correction and supersession. The scan gate blocks acceptance until then.
