@@ -32,6 +32,9 @@ Baseline e2656eb; retain V2 applicant design and controls, implement the parent 
 - Exact-case/revision reviewer download route and RLS are staged for clean documents only, with reviewer office, assignment and MFA. No scanner configured or fabricated clean verdict.
 - Retain original metadata, findings and supersession history. This package cannot pass live document acceptance until a real scanning service and verification source are available.
 
+## Static consistency check
+- Corrected SQL dollar-quote delimiters and checked reviewer predicate parentheses. The migrations remain unapplied; this is not a PostgreSQL execution or integration test.
+
 ## Before deployment (release blockers)
 1. Apply SQL 009 to an isolated test database with same baseline; test owner upload/read/delete, wrong case/route/role, anonymous access, duplicate passport, size/MIME, concurrent upload/lock, post-lock immutability, legacy storage access and snapshot linkage. Do not apply to live shared database until accepted.
 2. Wire scanner and restricted reviewer viewing, scan digest and independent verification, correction and supersession. The scan gate blocks acceptance until then.

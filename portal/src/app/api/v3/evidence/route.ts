@@ -17,7 +17,7 @@ export async function GET(req:Request){
   const path=e?.metadata?.storage_path;
   if(e?.metadata?.scan_state!=="clean"||typeof path!=="string")return denied();
   const parts=path.split("/");
-  if(parts.length!==4||parts[0]!==d.case.owner_id||parts[1]!==id||!/[a-z][a-z0-9_]{0,79}/.test(parts[2])||!/^[0-9a-f-]{36}_[A-Za-z0-9_-]{1,90}\.(pdf|jpg|png)$/.test(parts[3]))return denied();
+  if(parts.length!==4||parts[0]!==d.case.owner_id||parts[1]!==id||!/^[a-z][a-z0-9_]{0,79}$/.test(parts[2])||!/^[0-9a-f-]{36}_[A-Za-z0-9_-]{1,90}\.(pdf|jpg|png)$/.test(parts[3]))return denied();
   const r=await fetch(config.url+"/storage/v1/object/authenticated/nimena-v3-evidence/"+parts.map(encodeURIComponent).join("/"),{headers:{apikey:config.key,Authorization:"Bearer "+token},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(10000)});
   if(!r.ok)return denied();const bytes=await r.arrayBuffer();
   if(!bytes.byteLength||bytes.byteLength>3145728)return denied();

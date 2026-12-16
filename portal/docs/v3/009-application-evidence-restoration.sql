@@ -100,7 +100,7 @@ create trigger v3_snapshot_evidence after insert on nimena_v3_config.intake_snap
 for each row execute function nimena_v3_config.v3_snapshot_evidence();
 -- Removing a document from a draft never deletes a previous submission.
 create function nimena_v3_config.v3_exclude_file(p_case uuid,p_path text) returns boolean
-language plpgsql security definer set search_path='' as $
+language plpgsql security definer set search_path='' as $$
 declare u uuid:=auth.uid(); c nimena_v3_config.intake_cases%rowtype;
 begin
  select * into c from nimena_v3_config.intake_cases where id=p_case and owner_id=u and state='draft' for update;
@@ -109,11 +109,11 @@ begin
  insert into nimena_v3_config.draft_evidence_exclusions(case_id,storage_path,excluded_by) values(p_case,p_path,u) on conflict do nothing;
  insert into nimena_v3_config.audit(actor_id,action,object_id) values(u,'draft_evidence_excluded',p_case);
  return true;
-end$;
+end$$;
 revoke all on function nimena_v3_config.v3_exclude_file(uuid,text) from public,anon,authenticated,service_role;
 grant execute on function nimena_v3_config.v3_exclude_file(uuid,text) to authenticated;
 create function public.v3_exclude_file(p_case uuid,p_path text) returns boolean language sql security invoker set search_path=''
-as $select nimena_v3_config.v3_exclude_file(p_case,p_path)$;
+as $$select nimena_v3_config.v3_exclude_file(p_case,p_path)$$;
 revoke all on function public.v3_exclude_file(uuid,text) from public,anon,authenticated,service_role;
 grant execute on function public.v3_exclude_file(uuid,text) to authenticated;
 -- A new upload is not a verified credential; no reviewer/API acceptance until a trusted scanner is integrated.

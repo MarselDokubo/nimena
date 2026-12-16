@@ -15,7 +15,7 @@ revoke all on nimena_v3_config.correction_requests from public,anon,authenticate
 -- Future scanner integration must set scan_state=clean through a trusted service.
 -- Never expose quarantined files to reviewers. Exact current revision and MFA are required.
 create function nimena_v3_config.v3_reviewer_read(p_path text) returns boolean
-language sql stable security definer set search_path='' as $
+language sql stable security definer set search_path='' as $$
 select coalesce(auth.jwt()->>'aal'='aal2',false) and exists(
  select 1 from nimena_v3_config.evidence_items e
  join nimena_v3_config.intake_cases c on c.id=e.case_id and c.revision=e.case_revision and c.state='test_ready'
@@ -32,7 +32,7 @@ select coalesce(auth.jwt()->>'aal'='aal2',false) and exists(
  and not exists(select 1 from public.user_roles r where r.user_id=v.user_id and r.revoked_at is null)
  and not exists(select 1 from nimena_v2.test_access t where t.user_id=v.user_id)
  and not exists(select 1 from nimena_v2.appointments a where a.user_id=v.user_id))));
-$;
+$$;
 revoke all on function nimena_v3_config.v3_reviewer_read(text) from public,anon,authenticated,service_role;
 grant execute on function nimena_v3_config.v3_reviewer_read(text) to authenticated;
 create policy v3_assigned_clean_evidence_read on storage.objects for select to authenticated
