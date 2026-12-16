@@ -2,7 +2,8 @@
 import {redirect} from "next/navigation";
 import {revisedRequest,revisedEnabled} from "@/lib/v3-isolated";
 import {deliverInvitation} from "@/lib/v3-mail";
-import {currentAccount} from "@/lib/account-session";
+import {currentAccount,sessionCookie} from "@/lib/account-session";
+import {cookies} from "next/headers";
 import {certificateName} from "./v3-identity";
 import {canonicalAcademicValue} from "@/lib/academic-catalog";
 
@@ -36,6 +37,20 @@ export async function revisedAction(form:FormData){
  const account=await currentAccount();
  if(!revisedEnabled()||!account)redirect("/");
  const op=String(form.get("op")||""),caseId=String(form.get("case_id")||""),revision=Number(form.get("revision")||0);
+ const sendShared=async(requestId:string)=>{
+  const token=(await cookies()).get(sessionCookie)?.value;
+  if(!token||!account.roles.includes("v3_applicant"))return "mail_failed";
+  try{
+   const response=await fetch("https://nimena-membership-portal.vercel.app/api/v3/benefactor-mail",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({case_id:caseId,request_id:requestId}),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(30000)});
+   const outcome=await response.json();
+   return response.ok&&outcome.state==="provider_accepted"?"mail_sent":outcome.state==="not_queued"?"mail_not_queued":"mail_failed";
+  }catch{return "mail_failed";}
+ };
+ if(op==="send_benefactor_mail"){
+  const requestId=String(form.get("id")||"");
+  const outcome=process.env.NIMENA_V3_SHARED_DB==="true"?await sendShared(requestId):"mail_failed";
+  redirect(root+"&case="+encodeURIComponent(caseId)+"&view=funding&result="+outcome);
+ }
  const p:Record<string,unknown>={case_id:caseId,revision};
  if(op==="create"){p.grade=String(form.get("grade")||"");p.route=String(form.get("route")||"");}
  else if(op==="save"||op==="ready"){
@@ -53,10 +68,11 @@ export async function revisedAction(form:FormData){
  }
  else redirect(root+"&result=invalid");
  const r=await revisedRequest(op,p);
- if(op==="request_benefactor"&&typeof r?.id==="string")await deliverInvitation(r.id);
+ let mailOutcome:string|undefined;
+ if(op==="request_benefactor"&&typeof r?.id==="string"){if(process.env.NIMENA_V3_SHARED_DB==="true")mailOutcome=await sendShared(r.id);else await deliverInvitation(r.id);}
  const id=op==="create"&&typeof r?.id==="string"?r.id:caseId;
  const path=root+(id?"&case="+encodeURIComponent(id):"");
- const outcome=!r?"failed":Array.isArray(r.errors)&&r.errors.length?"incomplete":"saved";
+ const outcome=!r?"failed":Array.isArray(r.errors)&&r.errors.length?"incomplete":mailOutcome||"saved";
  const support=["request_benefactor","revoke_benefactor"].includes(op);
  redirect(path+(support?"&view=funding":"")+"&result="+outcome);
 }
