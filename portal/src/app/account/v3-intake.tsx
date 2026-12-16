@@ -1,8 +1,10 @@
 "use client";
-import {useState} from "react";
+import {useState,useRef,useEffect} from "react";
 import {useFormStatus} from "react-dom";
 import {PendingButton} from "@/components/pending-button";
-import {revisedAction} from "./v3-actions";
+import {revisedAction,saveV3Draft} from "./v3-actions";
+import {RouteControl,StudyYear,BenefactorFields,friendlyLabel} from "./v3-controls";
+import {V3ApplicationDocument} from "./v3-document";
 import {identityFields,fundingLabels,certificateName} from "./v3-identity";
 
 type Form={grade:string;form_code:string;form_version:number;label:string;safeguards:string;review_body:string};
@@ -27,46 +29,58 @@ export function V3ApplicationSelector({forms,routes,nomination}:{forms:Form[];ro
  </form></section>;
 }
 
-type WizardProps={id:string;revision:number;grade:string;label:string;fields:Field[];payload:Record<string,string>;email:string};
-export function V3IntakeWizard({id,revision,grade,label,fields,payload,email}:WizardProps){
+type WizardProps={id:string;revision:number;grade:string;route:string;label:string;fields:Field[];payload:Record<string,string>;email:string};
+export function V3IntakeWizard({id,revision,grade,route,label,fields,payload,email}:WizardProps){
  const ordinary=grade!=="honorary";
  const steps=ordinary?["Personal details","Academic / route information","Financial sponsorship","Review and declaration"]:["Nominator details","Nomination information","Review and declaration"];
  const [step,setStep]=useState(0),[values,setValues]=useState<Record<string,string>>(()=>({...payload,name_order:payload.name_order||"first",funding_preference:payload.funding_preference||"self"}));
+ const formRef=useRef<HTMLFormElement>(null),savingRef=useRef(false),savedSignature=useRef("");
+ const [rev,setRev]=useState(revision),[saveStatus,setSaveStatus]=useState(""),[saving,setSaving]=useState(false);
+ const stepKey="nimena-v3-step:"+id;
+ useEffect(()=>{try{const n=Number(sessionStorage.getItem(stepKey));if(Number.isInteger(n)&&n>=0&&n<steps.length)setStep(n);}catch{}},[stepKey,steps.length]);
+ useEffect(()=>{if(formRef.current)savedSignature.current=JSON.stringify(Array.from(new FormData(formRef.current).entries()).filter(([k])=>k.startsWith("field_")));},[]);
+ async function navigate(n:number){if(savingRef.current||!formRef.current)return;const fd=new FormData(formRef.current);const signature=JSON.stringify(Array.from(fd.entries()).filter(([k])=>k.startsWith("field_")));
+ if(signature!==savedSignature.current){savingRef.current=true;setSaving(true);setSaveStatus("Saving changes…");try{const r=await saveV3Draft(fd);if(!r.ok||r.revision===undefined){setSaveStatus(r.errors?.join(" ")||"Save failed. Your entries remain here. Retry Continue or Back.");return;}setRev(r.revision);savedSignature.current=signature;setSaveStatus("All changes saved");}catch{setSaveStatus("Save failed. Your entries remain here. Retry Continue or Back.");return;}finally{savingRef.current=false;setSaving(false);}}
+ setStep(n);try{sessionStorage.setItem(stepKey,String(n));}catch{}}
  const [declared,setDeclared]=useState(payload.declaration==="accepted");
  const [confirmed,setConfirmed]=useState(payload.name_confirmed==="yes");
  const personal=ordinary?identityFields:[{field_key:"name",label:"Nominator name",required:true},{field_key:"contact",label:"Nominator contact information",required:true}];
  const allFields=[...personal,...fields];
  const set=(k:string,v:string)=>{setValues(old=>({...old,[k]:v}));setDeclared(false);if(["first_name","surname","other_names","name_order"].includes(k))setConfirmed(false);};
- const missing=allFields.filter(f=>f.required&&!values[f.field_key]?.trim());
+ const missing=allFields.filter(f=>f.required&&(!values[f.field_key]?.trim()||(f.field_key==="dates"&&!/^\d{4}-\d{2}-\d{2} \/ \d{4}-\d{2}-\d{2}$/.test(values[f.field_key]))));
  const phoneValid=!ordinary||(/^[+0-9() .-]{7,30}$/.test(values.phone||"")&&(values.phone||"").replace(/[^0-9]/g,"").length>=7&&(values.phone||"").replace(/[^0-9]/g,"").length<=15);
  const complete=allFields.filter(f=>f.required&&values[f.field_key]?.trim()).length;
  const required=allFields.filter(f=>f.required).length;
  const full=certificateName(values);
+ const sponsorshipNeeded=ordinary&&values.funding_preference!=="self";
+ const sponsorshipComplete=!sponsorshipNeeded||(["benefactor_first","benefactor_surname","benefactor_email","benefactor_phone","benefactor_relationship","benefactor_purpose","benefactor_amount"].every(k=>values[k]?.trim())&&values.benefactor_consent==="yes"&&(values.funding_preference!=="organisation"||!!values.benefactor_organisation?.trim())&&values.benefactor_email?.trim().toLowerCase()!==email.toLowerCase()&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(values.benefactor_email||"")&&/^[+0-9() .-]{7,30}$/.test(values.benefactor_phone||"")&&(values.benefactor_phone||"").replace(/[^0-9]/g,"").length>=7&&(values.benefactor_phone||"").replace(/[^0-9]/g,"").length<=15&&Number(values.benefactor_amount)>0&&Number(values.benefactor_amount)<=100000000);
+ const standardStatus=route!=="ST1"&&route!=="ST2"||!values.status||(["Admitted — awaiting commencement","Currently enrolled","Temporarily deferred","Completed — awaiting result","Completed — awaiting graduation","Graduated","Accepted — awaiting commencement","Currently in training","Completed — awaiting confirmation","Completed"].includes(values.status));
  const control=(f:Field)=>{const k=f.field_key;return <label className="nw-outlined-field" key={k}><span className="nw-field-caption">{f.label}{f.required?" *":""}</span>{k==="title"?<select value={values[k]||""} onChange={e=>set(k,e.target.value)}><option value="">Select title (optional)</option>{["Mr.","Mrs.","Miss","Ms.","Dr.","Engr.","Prof.","Other"].map(x=><option key={x}>{x}</option>)}</select>:k==="sex"?<select value={values[k]||""} onChange={e=>set(k,e.target.value)}><option value="">Select (optional)</option>{["Male","Female","Prefer not to say"].map(x=><option key={x}>{x}</option>)}</select>:k==="address"?<textarea maxLength={500} value={values[k]||""} onChange={e=>set(k,e.target.value)}/>:<input type={k==="birth_date"?"date":k==="phone"?"tel":"text"} maxLength={k==="phone"?30:150} autoComplete="off" value={values[k]||""} onChange={e=>set(k,e.target.value)}/>}</label>};
- return <form action={revisedAction} className="nw-v3-intake">
- <input type="hidden" name="case_id" value={id}/><input type="hidden" name="revision" value={revision}/>
+ return <form action={revisedAction} ref={formRef} className="nw-v3-intake">
+ <input type="hidden" name="case_id" value={id}/><input type="hidden" name="revision" value={rev}/>
  {allFields.map(f=><input key={f.field_key} type="hidden" name={"field_"+f.field_key} value={values[f.field_key]||""}/>)}
  {ordinary&&<><input type="hidden" name="field_identity_schema" value="2"/><input type="hidden" name="field_name_order" value={values.name_order}/><input type="hidden" name="field_name_confirmed" value={confirmed?"yes":"no"}/><input type="hidden" name="field_funding_preference" value={values.funding_preference}/><input type="hidden" name="field_name" value={full||payload.name||""}/><input type="hidden" name="field_contact" value={values.phone||payload.contact||""}/></>}
+ {ordinary&&<><input type="hidden" name="field_intake_ui" value="3"/>{route==="ST1"&&<input type="hidden" name="field_study_year" value={values.study_year||""}/>} {values.funding_preference!=="self"&&["benefactor_first","benefactor_surname","benefactor_email","benefactor_phone","benefactor_relationship","benefactor_organisation","benefactor_purpose","benefactor_amount","benefactor_consent"].map(k=><input key={k} type="hidden" name={"field_"+k} value={values[k]||""}/>)}</>}
  {declared&&<input type="hidden" name="field_declaration" value="accepted"/>}
  <p>Step {step+1} of {steps.length} · {complete} of {required} required fields entered</p>
  <progress className="nw-v3-progress" aria-label="Required intake fields completed" value={complete} max={Math.max(1,required)}/>
- <IntakeSteps steps={steps} step={step} setStep={setStep}/>
- <h3>{steps[step]}</h3>
+ <IntakeSteps steps={steps} step={step} setStep={navigate} saving={saving}/>
+ <fieldset disabled={saving} className="nw-v3-step-body"><h3>{steps[step]}</h3>
  {step===0&&<>{ordinary?<><p>Enter names as shown on your identification. Use fictional details in this preview.</p>{payload.name&&!payload.first_name&&!payload.surname&&<p className="nw-notice">Previously entered name: {payload.name}. Please separate and confirm the names; no automatic name splitting is used.</p>}{payload.contact&&!payload.phone&&<p>Previously entered contact: {payload.contact}. Enter the telephone number separately.</p>}<div className="nw-fields">{personal.slice(0,8).map(control)}</div>
  <article className="nw-qualification"><h3>Name arrangement for certification</h3><label><input type="radio" checked={values.name_order==="first"} onChange={()=>set("name_order","first")}/> First name – Other names – Surname</label><label><input type="radio" checked={values.name_order==="surname"} onChange={()=>set("name_order","surname")}/> Surname – First name – Other names</label><div className="nw-v3-name-preview"><small>Certificate name preview</small><h2>{full||"Your full name"}</h2></div><label><input type="checkbox" checked={confirmed} disabled={!values.first_name?.trim()||!values.surname?.trim()} onChange={e=>{setConfirmed(e.target.checked);setDeclared(false);}}/> I confirm the spelling and arrangement of my names.</label></article>
  <h3>Contact information</h3><div className="nw-fields"><label className="nw-outlined-field"><span className="nw-field-caption">Registered account email</span><input type="email" readOnly value={email}/></label>{personal.slice(8).map(control)}</div>{!phoneValid&&values.phone&&<p role="status">Enter a telephone number with 7–15 digits, optionally including country code.</p>}</>:<div className="nw-fields">{personal.map(control)}</div>}</>}
- {step===1&&<div className="nw-fields">{fields.map(f=><label className="nw-outlined-field" key={f.field_key}><span className="nw-field-caption">{f.label}{f.required?" *":""}</span><textarea maxLength={8000} value={values[f.field_key]||""} onChange={e=>set(f.field_key,e.target.value)}/></label>)}</div>}
- {ordinary&&step===2&&<><p>Financial support is optional and is not a professional endorsement.</p>{Object.entries(fundingLabels).map(([k,v])=><label key={k}><input type="radio" checked={values.funding_preference===k} onChange={()=>set("funding_preference",k)}/> {v}</label>)}{values.funding_preference!=="self"&&<p>After validating this intake, open Financial sponsor / benefactor to request independent confirmation for the saved revision. No money is collected and confirmation does not establish payment.</p>}</>}
- {step===steps.length-1&&<><dl className="nw-review-summary">{allFields.map(f=><div className="nw-review-pair" key={f.field_key}><dt>{f.label}</dt><dd>{values[f.field_key]?.trim()||"Not provided"}</dd></div>)}{ordinary&&<><div className="nw-review-pair"><dt>Certificate name</dt><dd>{full||"Not provided"}</dd></div><div className="nw-review-pair"><dt>Registered email</dt><dd>{email}</dd></div><div className="nw-review-pair"><dt>Funding preference</dt><dd>{fundingLabels[values.funding_preference]}</dd></div></>}</dl>{missing.length>0&&<p role="status">Complete the required information: {missing.map(f=>f.label).join(", ")}.</p>}{ordinary&&!confirmed&&<p>Confirm your certificate name in Personal details.</p>}{!phoneValid&&<p>Check the telephone number.</p>}<label><input type="checkbox" checked={declared} onChange={e=>setDeclared(e.target.checked)}/> I affirm the information for this {label} is complete and accurate for the fictional test. Evidence references do not establish authenticity.</label><p>Validation locks the test intake. Supporting evidence and independent verification remain separate. This is not a membership decision.</p></>}
- <IntakeControls step={step} last={steps.length-1} setStep={setStep} canLock={missing.length===0&&declared&&phoneValid&&(!ordinary||confirmed)}/>
- <small>Save draft before leaving this page. Switching between steps retains entries; saving returns to the first step with the stored values.</small>
+ {step===1&&<><div className="nw-fields">{fields.map(f=><RouteControl key={f.field_key} f={f} route={route} values={values} set={set}/>)}{route==="ST1"&&<StudyYear values={values} set={set}/>}</div><p>Use a standard catalogue entry wherever available. Unlisted entries remain subject to institutional review. Evidence references are not proof of authenticity.</p></>}
+ {ordinary&&step===2&&<><p>Financial support is optional and is not a professional endorsement.</p>{Object.entries(fundingLabels).map(([k,v])=><label key={k}><input type="radio" checked={values.funding_preference===k} onChange={()=>set("funding_preference",k)}/> {v}</label>)}{values.funding_preference!=="self"&&<BenefactorFields values={values} set={set} email={email}/>}</>}
+ {step===steps.length-1&&<><V3ApplicationDocument label={label} route={route} id={id} revision={rev} grade={grade} fields={fields} values={{...values,declaration:declared?"accepted":""}} email={email} state="draft"/>{missing.length>0&&<p role="status">Complete the required information: {missing.map(f=>friendlyLabel(f,route)).join(", ")}.</p>}{ordinary&&!confirmed&&<p>Confirm your certificate name in Personal details.</p>}{!phoneValid&&<p>Check the telephone number.</p>}{!sponsorshipComplete&&<p role="status">Complete the benefactor details and contact permission in Financial sponsorship.</p>}{!standardStatus&&<p role="status">Select a standard academic or training status.</p>}<label><input type="checkbox" checked={declared} onChange={e=>setDeclared(e.target.checked)}/> I affirm the information for this {label} is complete and accurate for the fictional test. Evidence references do not establish authenticity.</label><p>Validation locks the test intake. Supporting evidence and independent verification remain separate. This is not a membership decision.</p></>}
+ </fieldset><IntakeControls step={step} last={steps.length-1} setStep={navigate} saving={saving} status={saveStatus} canLock={missing.length===0&&declared&&phoneValid&&sponsorshipComplete&&standardStatus&&(!ordinary||confirmed)}/>
+ <small>Changes save automatically when you use Continue, Back or the step navigation. If you leave without changing steps, unsaved edits may be lost.</small>
  </form>;
 }
-function IntakeSteps({steps,step,setStep}:{steps:string[];step:number;setStep:(n:number)=>void}){
+function IntakeSteps({steps,step,setStep,saving}:{steps:string[];step:number;setStep:(n:number)=>void;saving:boolean}){
  const {pending}=useFormStatus();
- return <nav className="nw-v3-steps" aria-label="Application intake steps">{steps.map((s,i)=><button type="button" key={s} disabled={pending} aria-current={step===i?"step":undefined} onClick={()=>setStep(i)}>{i+1}. {s}</button>)}</nav>;
+ return <nav className="nw-v3-steps" aria-label="Application intake steps">{steps.map((s,i)=><button type="button" key={s} disabled={pending||saving} aria-current={step===i?"step":undefined} onClick={()=>setStep(i)}>{i+1}. {s}</button>)}</nav>;
 }
-function IntakeControls({step,last,setStep,canLock}:{step:number;last:number;setStep:(n:number)=>void;canLock:boolean}){
+function IntakeControls({step,last,setStep,canLock,saving,status}:{step:number;last:number;setStep:(n:number)=>void;canLock:boolean;saving:boolean;status:string}){
  const {pending}=useFormStatus();
- return <div className="nw-v3-intake-controls"><PendingButton className="nw-secondary" name="op" value="save" pendingLabel="Saving draft…">Save draft</PendingButton><div>{step>0&&<button type="button" disabled={pending} className="nw-secondary" onClick={()=>setStep(step-1)}>Back</button>}{step<last?<button type="button" disabled={pending} className="nw-primary" onClick={()=>setStep(step+1)}>Continue</button>:<PendingButton className="nw-primary" name="op" value="ready" disabled={!canLock} pendingLabel="Validating application…">Validate and lock test intake</PendingButton>}</div></div>;
+ return <div className="nw-v3-intake-controls"><span role="status" aria-live="polite">{status||"Changes save on step navigation."}</span><div>{step>0&&<button type="button" disabled={pending||saving} className="nw-secondary" onClick={()=>setStep(step-1)}>Back</button>}{step<last?<button type="button" disabled={pending||saving} className="nw-primary" onClick={()=>setStep(step+1)}>Continue</button>:<PendingButton className="nw-primary" name="op" value="ready" disabled={!canLock||saving} pendingLabel="Validating application…">Validate and lock test intake</PendingButton>}</div></div>;
 }

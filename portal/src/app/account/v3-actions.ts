@@ -4,7 +4,34 @@ import {revisedRequest,revisedEnabled} from "@/lib/v3-isolated";
 import {deliverInvitation} from "@/lib/v3-mail";
 import {currentAccount} from "@/lib/account-session";
 import {certificateName} from "./v3-identity";
+import {canonicalAcademicValue} from "@/lib/academic-catalog";
+
 const root="/account?workspace=revised";
+async function normalizedIntake(form:FormData,email:string){
+ const data:Record<string,string>={};
+ for(const [k,v] of form.entries())if(k.startsWith("field_")&&typeof v==="string")data[k.slice(6)]=v;
+ if(data.identity_schema==="2"){data.email=email;for(const k of ["first_name","surname","other_names","phone"])data[k]=(data[k]||"").trim();if(data.first_name&&data.surname)data.name=certificateName(data);if(data.phone)data.contact=data.phone;}
+ // Canonicalize known aliases on the server, leaving unlisted entries for review.
+ const route=String(form.get("route")||"");
+ if(route==="ST1"&&data.programme)data.programme=canonicalAcademicValue("discipline",data.programme)||data.programme.trim();
+ if(["ST1","ST2","GM1"].includes(route)&&data.institution)data.institution=canonicalAcademicValue("institution",data.institution)||data.institution.trim();
+ if(route==="ST1"&&data.level)data.level=canonicalAcademicValue("qualification",data.level)||data.level.trim();
+ if(data.discipline)data.discipline=canonicalAcademicValue("discipline",data.discipline)||data.discipline.trim();
+ if(["GM1","GM3","CM2","CM4"].includes(route)&&data.award)data.award=canonicalAcademicValue("qualification",data.award)||data.award.trim();
+ if(data.funding_preference==="self")for(const k of Object.keys(data))if(k.startsWith("benefactor_"))delete data[k];
+ return data;
+}
+export async function saveV3Draft(form:FormData):Promise<{ok:boolean;revision?:number;errors?:string[]}>{
+ const account=await currentAccount();
+ if(!revisedEnabled()||!account)return {ok:false};
+ const caseId=String(form.get("case_id")||""),revision=Number(form.get("revision")||0);
+ const detail=await revisedRequest("detail",{case_id:caseId});
+ if(!detail?.case||detail.case.state!=="draft"||detail.case.revision!==revision||detail.assigned)return {ok:false,errors:["Draft changed or is no longer editable. Reload before retrying."]};
+ form.set("route",detail.case.route_code);
+ const r=await revisedRequest("save",{case_id:caseId,revision,payload:await normalizedIntake(form,account.email)});
+ if(!r||!Number.isInteger(r.case?.revision))return {ok:false,errors:Array.isArray(r?.errors)?r.errors:undefined};
+ return {ok:true,revision:r.case.revision};
+}
 export async function revisedAction(form:FormData){
  const account=await currentAccount();
  if(!revisedEnabled()||!account)redirect("/");
@@ -12,9 +39,10 @@ export async function revisedAction(form:FormData){
  const p:Record<string,unknown>={case_id:caseId,revision};
  if(op==="create"){p.grade=String(form.get("grade")||"");p.route=String(form.get("route")||"");}
  else if(op==="save"||op==="ready"){
-  const data:Record<string,string>={};
-  for(const [k,v] of form.entries())if(k.startsWith("field_")&&typeof v==="string")data[k.slice(6)]=v;
-  if(data.identity_schema==="2"){data.email=account.email;for(const k of ["first_name","surname","other_names","phone"])data[k]=(data[k]||"").trim();if(data.first_name&&data.surname)data.name=certificateName(data);if(data.phone)data.contact=data.phone;}
+  const detail=await revisedRequest("detail",{case_id:caseId});
+  if(!detail?.case||detail.assigned)redirect(root+"&result=invalid");
+  form.set("route",detail.case.route_code);
+  const data=await normalizedIntake(form,account.email);
   p.payload=data;
  }else if(op==="request_benefactor"){p.email=String(form.get("email")||"");p.purpose=String(form.get("purpose")||"");const amount=String(form.get("amount_ngn")||"");p.limit_kobo=/^\d{1,9}(\.\d{1,2})?$/.test(amount)?String(Math.round(Number(amount)*100)):"";p.consent=String(form.get("consent")||"");}
  else if(op==="respond"){p.id=String(form.get("id")||"");p.decision=String(form.get("decision")||"");}
