@@ -6,6 +6,7 @@ Baseline e2656eb; retain V2 applicant design and controls, implement the parent 
 - Original letterhead, separate personal/contact/route sections, actual evidence inventory, support state, declaration and official-use section, grade-appropriate review body.
 - V2-style passport picker and document picker inside the V3 wizard; uploads through authenticated server actions and private case-scoped storage, no service key in preview.
 - SQL candidate 009: bucket/RLS, draft owner only, immutable upload snapshots at test intake lock, quarantine acceptance gate. Existing reference records are preserved.
+- Applicant-friendly evidence prompts for all 17 configured routes; every mapped criterion was checked against the current route-field catalogue. Prompts are not a substitute for the final evidence sufficiency gate.
 - No file or upload is treated as verified. No payment, registration, approval or membership decision is activated.
 
 ## Before deployment (release blockers)

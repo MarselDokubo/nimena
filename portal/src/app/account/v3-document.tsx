@@ -15,7 +15,7 @@ const groups=[
 export function V3ApplicationDocument({label,route,id,revision,grade,fields,values,email,state,photo,files,evidence=[],support=[],formCode,ruleVersion}:{label:string;route:string;id:string;revision:number;grade:string;fields:IntakeField[];values:Record<string,string>;email?:string;state:string;photo?:V3Photo|null;files?:V3File[]|null;evidence?:V3EvidenceRecord[];support?:V3SupportRecord[];formCode?:string;ruleVersion?:string}){
  const pair=(key:string,name:string,value:string)=><div className="nw-review-pair" key={key}><dt>{name}</dt><dd style={{whiteSpace:"pre-wrap",overflowWrap:"anywhere"}}>{value||"Not provided"}</dd></div>;
  const ordinary=grade!=="honorary",personal=ordinary?identityFields:[{field_key:"name",label:"Nominator name"},{field_key:"contact",label:"Nominator contact information"}];
- const selectedGroups=ordinary?groups.map(g=>({...g,fields:fields.filter(f=>g.keys.includes(f.field_key))})): [{name:"Nomination and supporting information",keys:fields.map(f=>f.field_key),fields}];
+ const selectedGroups=ordinary?groups.map(g=>({...g,fields:fields.filter(f=>f.field_key==="institution"&&["CM1","CM5"].includes(route)?g.name==="Professional memberships and registrations":g.keys.includes(f.field_key))})): [{name:"Nomination and supporting information",keys:fields.map(f=>f.field_key),fields}];
  const remainder=fields.filter(f=>!selectedGroups.some(g=>g.keys.includes(f.field_key)));
  const renderField=(f:IntakeField)=>pair(f.field_key,friendlyLabel(f,route),f.field_key==="dates"?(values[f.field_key]||"").split(" / ").map(date).join(" – "):date(values[f.field_key]||""));
  const currentEvidence=evidence.filter(e=>e.case_revision===revision);
