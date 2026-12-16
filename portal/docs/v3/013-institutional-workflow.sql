@@ -62,7 +62,7 @@ begin
  finance_ok:=c.grade='honorary' or exists(select 1 from nimena_v3_config.initial_payment_clearances pay
  join nimena_v3_config.monetary_catalogue t on t.rule_version=c.rule_version and t.charge_code=pay.charge_code and t.basis=c.grade
  where pay.case_id=c.id and pay.case_revision=c.revision and pay.revoked_at is null and t.enabled and t.actual_commencement_on<=current_date
- and t.purpose='application' and t.amount_minor=pay.amount_minor and t.currency=pay.currency);
+ and t.charge_code in ('A001','A002','A003','A004','A005') and t.amount_minor=pay.amount_minor and t.currency=pay.currency);
  if pol.enabled then
  docs:=not exists(select 1 from unnest(pol.evidence_criteria) k(criterion) where not exists(
  select 1 from nimena_v3_config.evidence_items e join lateral

@@ -50,6 +50,11 @@ Baseline e2656eb; retain V2 applicant design and controls, implement the parent 
 - No actual payment clearance, operative evidence matrix, assignments or institutional decisions inserted. CM3 independent verification remains held. Batch lists, deferral recovery, professional adverse recommendations, finance integration, activation and certificates remain incomplete; do not present this candidate as production-ready.
 - No deployment or live DB changes. Full migration and browser tests required.
 
+## B3 — Paystack sandbox
+- Staged application fee ledger and applicant checkout/verification UI for Student, Graduate and Associate (A003–A005). Paystack sandbox test transactions remain separate from live finance clearance. Honorary nomination is not charged. Corporate/Fellow transaction classification and other charges are outstanding.
+- Existing production-side test secret is used through a separate authenticated bridge candidate; do not copy secrets into the shared preview. Requires coordinated migration and bridge deployment. No gateway transaction executed in this round.
+- Reviewer draft and correction controls now use explicit applicant/nominator ownership, not merely the presence of a form profile.
+
 ## Before deployment (release blockers)
 1. Apply SQL 009 to an isolated test database with same baseline; test owner upload/read/delete, wrong case/route/role, anonymous access, duplicate passport, size/MIME, concurrent upload/lock, post-lock immutability, legacy storage access and snapshot linkage. Do not apply to live shared database until accepted.
 2. Wire scanner and restricted reviewer viewing, scan digest and independent verification, correction and supersession. The scan gate blocks acceptance until then.
