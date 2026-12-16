@@ -39,4 +39,18 @@ assert.ok(validate("GM1",{qualification_records:"not JSON"},false).length);count
 assert.equal(applicableRecords("CM3").length,6);count++;
 assert.equal(applicableRecords("ST1").length,4);count++;
 assert.equal(applicableRecords("individual").length,0);count++;
+const pub={title:"Fictional marine research",authors:"Example Author",outlet:"Example journal",publication_date:"2024-03-02",citation:"Example Author (2024). Example journal.",evidence:"Reference DEMO-PUB-1"};
+const agm={event:"NIMENA AGM 2025",attendance_date:"2025-12-01",evidence:"Official attendance reference"};
+const inst={activity:"Mentoring programme",role:"Mentor",start_date:"2024-01-01",end_date:"2025-01-01",contribution:"Mentored junior engineers",evidence:"Appointment reference"};
+check("Fellowship publication","F1","publication_records",[pub],true,true);
+check("duplicate publications","F1","publication_records",[pub,{...pub,title:" fictional  MARINE research "}],true,false);
+check("publication not for student","ST1","publication_records",[pub],true,false);
+check("incomplete publication draft","F1","publication_records",[{...pub,citation:""}],false,true);
+check("incomplete publication final","F1","publication_records",[{...pub,citation:""}],true,false);
+check("AGM attendance","F1","agm_attendance_records",[agm],true,true);
+check("duplicate AGM","F1","agm_attendance_records",[agm,agm],true,false);
+check("future AGM","F1","agm_attendance_records",[{...agm,attendance_date:"2099-01-01"}],true,false);
+check("institutional service","F1","institutional_service_records",[inst],true,true);
+check("invalid institutional service dates","F1","institutional_service_records",[{...inst,end_date:"2023-01-01"}],true,false);
+assert.equal(applicableRecords("F1").length,7);count++;
 console.log(count+" structured record checks passed");

@@ -22,6 +22,11 @@ Baseline e2656eb; retain V2 applicant design and controls, implement the parent 
 - No new scanner infrastructure. Quarantine and clean-only acceptance remain enforced; never fabricate clean scan or verified authenticity. Real reviewer file viewing remains unavailable until the trusted scanning path is integrated. 
 - Pending: review the live guest RPC migration history and run expired/used/invalid link, OTP rate/attempt, stale revision, response and email provider tests. Do not deploy either companion until build, database and browser checks pass.
 
+## A4 — Fellowship records and applied guest migration
+- Standard-route publication citations, AGM attendance and institutional contribution editors restored, with printable records, distinct-entry checks and versioned persistence. Standard numerical screening guidance is not an eligibility approval; actual transition and Chairman exception authority, standing and endorsement gates remain outstanding.
+- Historical live guest migration 20261216120504 copied into docs for reproducibility; it was already applied before A3/A4 and must not be applied twice.
+- Separate actual confirmed amount is displayed in the printed application; commitment is not settlement.
+
 ## Before deployment (release blockers)
 1. Apply SQL 009 to an isolated test database with same baseline; test owner upload/read/delete, wrong case/route/role, anonymous access, duplicate passport, size/MIME, concurrent upload/lock, post-lock immutability, legacy storage access and snapshot linkage. Do not apply to live shared database until accepted.
 2. Wire scanner and restricted reviewer viewing, scan digest and independent verification, correction and supersession. The scan gate blocks acceptance until then.
