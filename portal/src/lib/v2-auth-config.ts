@@ -2,7 +2,7 @@ import "server-only";
 export const authOrigin="https://nimena-membership-portal.vercel.app";
 export const pkceCookie="__Host-nimena-auth-flow",recoveryCookie="__Host-nimena-recovery";
 export const secureAuthCookie={httpOnly:true,secure:true,sameSite:"lax" as const,path:"/"};
-export function authEmailEnabled(){return process.env.NIMENA_AUTH_EMAIL_ENABLED==="true";}
+export function authEmailEnabled(){return !(process.env.VERCEL_ENV==="preview"&&process.env.NIMENA_V3_ISOLATED==="true")&&process.env.NIMENA_AUTH_EMAIL_ENABLED==="true";}
 export function registrationConfig(){
  const url=process.env.NIMENA_PRIVACY_NOTICE_URL,version=process.env.NIMENA_PRIVACY_NOTICE_VERSION;
  if(!authEmailEnabled()||process.env.NIMENA_PUBLIC_TEST_REGISTRATION!=="true"||!url||!version||! /^[A-Za-z0-9._-]{3,100}$/.test(version))return null;
