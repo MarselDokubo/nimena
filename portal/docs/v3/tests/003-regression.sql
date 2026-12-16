@@ -2,6 +2,8 @@ do $$
 declare a uuid:=gen_random_uuid(); v uuid:=gen_random_uuid(); b uuid:=gen_random_uuid(); cid uuid; eid uuid; bid uuid; r jsonb; bad boolean; base jsonb; n int:=0;
 begin
 insert into auth.users(id,email,email_confirmed_at,raw_app_meta_data,raw_user_meta_data) values(a,'v3a-'||a||'@example.invalid',now(),'{}','{}'),(v,'v3v-'||v||'@example.invalid',now(),'{}','{}'),(b,'v3b-'||b||'@example.invalid',now(),'{}','{}');
+-- Shared mode: revoke only the automatically granted legacy roles of these fresh rollback fixtures.
+if to_regprocedure('nimena_v3_config.shared_dispatch(text,jsonb)') is not null then update public.user_roles set revoked_at=now() where user_id in (a,v,b);end if;
 insert into nimena_v3_config.actors values(a,'applicant',true),(v,'reviewer',true),(b,'benefactor',true);
 perform set_config('request.jwt.claim.sub',a::text,true);perform set_config('request.jwt.claims',jsonb_build_object('sub',a,'aal','aal1')::text,true);
 r:=public.v3_isolated_workspace('create','{"grade":"graduate","route":"GM1"}');cid:=(r->>'id')::uuid;

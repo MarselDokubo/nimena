@@ -2,7 +2,7 @@ import "server-only";
 import {authConfig} from "@/lib/account-session";
 import {revisedEnabled} from "@/lib/v3-isolated";
 export async function deliverInvitation(id:string){
- if(!revisedEnabled()||process.env.NIMENA_V3_MAIL_ENABLED!=="true")return;
+ if(process.env.NIMENA_V3_SHARED_DB==="true"||!revisedEnabled()||process.env.NIMENA_V3_MAIL_ENABLED!=="true")return;
  const cfg=authConfig(),secret=process.env.NIMENA_V3_SERVICE_KEY,key=process.env.NIMENA_V3_RESEND_KEY,from=process.env.NIMENA_V3_MAIL_FROM,origin=process.env.NIMENA_V3_PREVIEW_ORIGIN;
  const allow=(process.env.NIMENA_V3_MAIL_ALLOWLIST||"").split(",").map(s=>s.trim().toLowerCase()).filter(Boolean);
  if(!cfg||!secret?.startsWith("sb_secret_")||!key||!from||!origin||!allow.length)return;

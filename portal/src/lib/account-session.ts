@@ -7,6 +7,10 @@ export function authConfig() {
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) return null;
   if (process.env.VERCEL_ENV === "preview" && process.env.NIMENA_V3_ISOLATED === "true") {
+    if(process.env.NIMENA_V3_SHARED_DB==="true"){
+      if(url!=="https://ofsnlymotwxncsedxdbg.supabase.co"||process.env.NIMENA_V2_ENABLED==="true"||process.env.NIMENA_V3_MAIL_ENABLED==="true"||["SUPABASE_SECRET_KEY","PAYSTACK_SECRET_KEY","RESEND_API_KEY","NIMENA_V3_SERVICE_KEY","NIMENA_V3_RESEND_KEY","NIMENA_MAIL_SCHEDULER_SECRET"].some(k=>!!process.env[k]))return null;
+      return {url,key};
+    }
     const host=process.env.NIMENA_V3_ISOLATED_DB_HOST;
     if (!host || !/^[a-z0-9]+\.supabase\.co$/.test(host) || host==="ofsnlymotwxncsedxdbg.supabase.co" || url!=="https://"+host) return null;
     return {url,key};
