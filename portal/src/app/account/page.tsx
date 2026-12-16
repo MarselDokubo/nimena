@@ -27,7 +27,7 @@ import { AcknowledgementButton } from "./acknowledgement-button";
 import { SubmissionPanel } from "./submission-panel";
 import { MFAPanel } from "./mfa-panel";
 import {V2Workspace} from "./v2-workspace";
-import {V3Workspace} from "./v3-workspace";
+import {V3Shell,V3Workspace} from "./v3-workspace";
 import "./workspace.css";
 
 export const dynamic = "force-dynamic";
@@ -39,10 +39,10 @@ export default async function AccountPage({searchParams}:{searchParams:Promise<{
  if(!account) redirect("/");
  const {draft:notice,section,workspace,document:documentNotice,q,status,result,case:caseId,view}=await searchParams;
  if(process.env.VERCEL_ENV==="preview"&&process.env.NIMENA_V3_ISOLATED==="true"){
- if(account.aal!=="aal2"&&account.roles.some(r=>r==="v3_reviewer"||r==="v3_benefactor"))return <main style={{maxWidth:760,margin:"32px auto"}}><MFAPanel factors={account.factors}/><form action={signOut}><button className="nw-secondary">Sign out</button></form></main>;
- return <V3Workspace caseId={caseId} result={result}/>;
+ if(account.aal!=="aal2"&&account.roles.some(r=>r==="v3_reviewer"||r==="v3_benefactor"))return <V3Shell email={account.email} heading="Secure your account"><MFAPanel factors={account.factors}/></V3Shell>;
+ return <V3Workspace email={account.email} caseId={caseId} result={result} view={view}/>;
  }
- if(workspace==="revised"&&process.env.VERCEL_ENV!=="production")return <V3Workspace caseId={caseId} result={result}/>;
+ if(workspace==="revised"&&process.env.VERCEL_ENV!=="production")return <V3Workspace email={account.email} caseId={caseId} result={result} view={view}/>;
  if(process.env.NIMENA_V2_ENABLED==="true"&&workspace!=="legacy")return <V2Workspace account={account} result={result} caseId={caseId} section={section} view={view}/>;
  const roles=account.roles.filter(role=>role==="applicant"||workspaceFor(role));
  const selected=workspace&&roles.includes(workspace)?workspace:["system_admin","membership_officer","committee_reviewer","council_approver","finance_officer","member","applicant"].find(role=>roles.includes(role));
