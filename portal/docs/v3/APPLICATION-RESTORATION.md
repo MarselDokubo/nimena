@@ -65,6 +65,12 @@ Baseline e2656eb; retain V2 applicant design and controls, implement the parent 
 - SQL 017 adds grade-specific approved V2 template selection, immutable register/template snapshots, draft versions, separate National Chairman certificate queue, return-for-correction, and staff-only unsigned V2 design specimen. Current database has one Graduate template and zero approved asset-complete templates. Official rendering, artifact-bound signing, endorsement, issuance, verification and recognition remain blocked. Specimen renderer is not approved typography and is not a credential.
 - Migrations and integration tests remain outstanding. No live data changes or deployment. No assumption of approved live proration, conferral amount, progression fees, waivers or financial standing.
 
+### B4 static review and acceptance plan
+- Static consistency checks completed for transaction boundaries, dollar delimiters, exact charge and final-list guards, unique register, current payment binding, assigned-office MFA and blocked certificate release. These are source checks only, not SQL execution or a build.
+- Run `tests/017-post-approval-certificate-regression.sql` in the isolated acceptance environment after all staged migrations. The authenticated fixture scenarios remain outstanding.
+- If a reversal occurs after test activation, current membership is held; post-activation recovery/reconciliation requires a separate controlled recovery action (not yet implemented).
+- Live charging, progression, honorary payer/conferral authority, approved certificate assets, secure signing, official activation and actual release remain disabled.
+
 ## Before deployment (release blockers)
 1. Apply SQL 009 to an isolated test database with same baseline; test owner upload/read/delete, wrong case/route/role, anonymous access, duplicate passport, size/MIME, concurrent upload/lock, post-lock immutability, legacy storage access and snapshot linkage. Do not apply to live shared database until accepted.
 2. Wire scanner and restricted reviewer viewing, scan digest and independent verification, correction and supersession. The scan gate blocks acceptance until then.
