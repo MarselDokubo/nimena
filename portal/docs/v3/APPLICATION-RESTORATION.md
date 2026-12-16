@@ -44,6 +44,12 @@ Baseline e2656eb; retain V2 applicant design and controls, implement the parent 
 
 - Added MFA enrolment/challenge authorisation for explicitly assigned V3 sponsors and server-side projection of sponsor-visible records. SQL regression file tests helper privileges, RLS, unknown-case gate and restricted projection; not yet executed.
 
+## B2 — institutional review and nomination
+- Staged independent assigned-office queues, MFA, V2 appointment validation, revision-bound Secretariat screening, separate Committee/Board recommendation and chair, National Chairman, Council and exact locked single-case list approval. Returns preserve recorded history.
+- Council-led nomination entry requires authorized MFA appointment and separate independent verification of non-membership, identity, contribution and collective motion. Individual route is held until the operative authority is confirmed.
+- No actual payment clearance, operative evidence matrix, assignments or institutional decisions inserted. CM3 independent verification remains held. Batch lists, deferral recovery, professional adverse recommendations, finance integration, activation and certificates remain incomplete; do not present this candidate as production-ready.
+- No deployment or live DB changes. Full migration and browser tests required.
+
 ## Before deployment (release blockers)
 1. Apply SQL 009 to an isolated test database with same baseline; test owner upload/read/delete, wrong case/route/role, anonymous access, duplicate passport, size/MIME, concurrent upload/lock, post-lock immutability, legacy storage access and snapshot linkage. Do not apply to live shared database until accepted.
 2. Wire scanner and restricted reviewer viewing, scan digest and independent verification, correction and supersession. The scan gate blocks acceptance until then.
