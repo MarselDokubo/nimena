@@ -15,13 +15,13 @@ export default async function AuthAccess({searchParams}:{searchParams:Promise<{m
  <input type="hidden" name="mode" value={mode} style={{display:"none"}}/>
  {mode!=="reset"&&<><label htmlFor="access-email">Email address</label><input id="access-email" name="email" type="email" placeholder="Enter your email address" autoComplete="email" required maxLength={254}/></>}
  {mode!=="recovery"&&<><label htmlFor="access-password">New password</label><input id="access-password" type="password" name="password" placeholder="Create a password" autoComplete="new-password" required minLength={12} maxLength={128}/><label htmlFor="access-confirm">Confirm password</label><input id="access-confirm" type="password" name="confirm_password" placeholder="Re-enter your password" autoComplete="new-password" required minLength={12} maxLength={128}/><p className="member-entry__hint">Use at least 12 characters. A unique passphrase is recommended.</p></>}
- {mode==="signup"&&registration&&<label className="member-consent"><input type="checkbox" name="privacy" required/><span>I have read the <a href={registration.url} target="_blank" rel="noreferrer">privacy notice</a> and agree to use this preview service with an email address I control and fictional supporting information.</span></label>}
- {p.error&&<p role="alert" style={{color:"#a32d2d",fontSize:".9rem"}}>The request could not be completed. Check your information or request a fresh link.</p>}
+ {mode==="signup"&&registration&&<label className="member-consent"><input type="checkbox" name="privacy" required/><span>I have read the <a href={registration.url} target="_blank" rel="noreferrer">privacy notice</a> and agree to use an email address I control and sample supporting information for this evaluation.</span></label>}
+ {p.error&&<p role="alert" style={{color:"#a32d2d",fontSize:".9rem"}}>We could not complete your request. Check your email and password details, or request a new link if the previous one expired.</p>}
  <AuthSubmitButton label={mode==="signup"?"Create account":mode==="reset"?"Update password":"Send recovery email"} pendingLabel={mode==="signup"?"Creating your account…":mode==="reset"?"Updating password…":"Sending recovery email…"}/>
  </form>}
  <div className="member-entry__apply"><span>{mode==="signup"?"Already have an account?":"Remember your password?"}</span><a href="/">Sign in <Icon name="arrow"/></a></div>
  {mode!=="signup"&&registration&&<p className="member-login__verify"><a href="/auth/access?mode=signup">Create an account</a></p>}
- <p className="member-entry__environment">Preview environment · Use fictional supporting documents and sandbox payments only.</p>
+ <p className="member-entry__environment">Evaluation access: use sample supporting documents and sandbox payments only.</p>
  <div className="member-entry__links"><a href="/membership">Membership information</a><a href="/privacy">Privacy notice</a><a href="https://nimena.org.ng/">Main website</a><a href="https://nimenajournals.com/">Research and journals</a></div>
  </MemberAccessLayout>;
 }

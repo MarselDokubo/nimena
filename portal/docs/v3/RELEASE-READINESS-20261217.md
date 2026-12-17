@@ -1,0 +1,7 @@
+# Release readiness checkpoint
+- This release remains a controlled evaluation, not official commencement.
+- 034 prepares 17 draft route policy records from existing form keys and the supplied governing documents. The matrices remain disabled until the responsible review bodies and Secretariat accept the exact criteria and alternatives. The CM3 manual-month draft requires the actual accepted month method; no automated date-to-month convention is invented.
+- The service-host patch enables the existing sandbox-only Paystack adapter and guest support routes. It deliberately rejects live Paystack credentials. Official certificate signing remains gated; no keys or approved templates are fabricated.
+- The shared message catalogue provides user-facing status text and actionable feedback in the principal V3 flows.
+- Release remains contingent on actual email confirmation, representative authenticated role and payment tests, source/criteria acceptance, tariff commencement, actual office appointments, approved certificate assets and signing authority, and security approval. Malware scanning was deferred and unscanned files remain quarantined.
+- Preserve existing V2 and V3 records. Do not promote this preview to production until signed acceptance has been recorded.

@@ -7,21 +7,21 @@ import {inviteConfig} from "@/lib/v2-auth-config";
 import {revalidatePath} from "next/cache";
 import {redirect} from "next/navigation";
 import {accountRoles,emailDomainSuggestion,roleLabel} from "./v3-account-roles";
-export type InviteResult={message:string;link?:string;ok?:boolean};
+export type InviteResult={message:string;link?:string;ok?:boolean;sent?:boolean};
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const root="/account?workspace=revised&view=admin&section=invitations";
 async function authorised(){const a=await currentAccount();return a?.aal==="aal2"&&a.roles.includes("v3_admin");}
 async function issue(op:string,p:Record<string,unknown>):Promise<InviteResult>{
- const cfg=inviteConfig();if(!cfg||!await authorised())return {message:"Invitation service or authority unavailable."};
+ const cfg=inviteConfig();if(!cfg||!await authorised())return {message:"You cannot send an invitation right now. Sign in again and complete security verification."};
  const token=randomBytes(32).toString("hex"),hash=createHash("sha256").update(token).digest("hex");
  const r=await revisedRequest(op,{...p,token_hash:hash});
  if(r?.error==="existing_account")return {message:"This email already has an account ("+roleLabel(String(r.role||"existing account"),String(r.office||""))+"). Use Existing accounts to inspect it."};
  if(r?.error==="rate_limit")return {message:"Invitation limit reached. Try again later."};
- if(!r?.id)return {message:"Invitation could not be issued. Check the current account authority and recipient details."};
+ if(!r?.id)return {message:"We could not create the invitation. Check the recipient details and selected role, then try again."};
  const share=process.env.NIMENA_V3_INVITE_SHARE_TOKEN||"",link=cfg.origin+"/auth/invite"+(/^[A-Za-z0-9_-]{16,128}$/.test(share)?"?vercel-share="+encodeURIComponent(share):"")+"#"+token;let accepted=false;
  const auth=(await cookies()).get(sessionCookie)?.value;
  if(auth)try{const sent=await fetch("https://nimena-membership-portal.vercel.app/api/v3/account-invite-mail",{method:"POST",headers:{Authorization:"Bearer "+auth,"Content-Type":"application/json"},body:JSON.stringify({id:r.id,token}),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(25000)});accepted=sent.ok&&(await sent.json()).state==="provider_accepted";}catch{}
- revalidatePath("/account");return {ok:true,message:accepted?"Invitation accepted by the email provider. Inbox delivery is not yet confirmed.":"Invitation created, but email delivery could not be confirmed. Copy the private activation link or resend from history.",link};
+ revalidatePath("/account");return {ok:true,sent:accepted,message:accepted?"Invitation sent successfully. You can track its status in Invitation History.":"Invitation created, but email delivery could not be confirmed. Copy the private activation link or resend from history.",link};
 }
 export async function issueInvite(_prev:InviteResult,form:FormData):Promise<InviteResult>{
  const email=String(form.get("email")||"").trim().toLowerCase(),role=accountRoles.find(x=>x.key===form.get("role")),authority=String(form.get("authority")||"").trim(),domain=emailDomainSuggestion(email);

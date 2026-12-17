@@ -1,5 +1,8 @@
 import {NextResponse} from "next/server";
 export const runtime="nodejs";
+export const maxDuration=30;
+// Only report service availability, never credentials or transaction data.
+export async function GET(){const ready=process.env.VERCEL_ENV==="production"&&process.env.NEXT_PUBLIC_SUPABASE_URL==="https://ofsnlymotwxncsedxdbg.supabase.co"&&!!process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY&&!!process.env.SUPABASE_SECRET_KEY&&!!process.env.PAYSTACK_SECRET_KEY?.startsWith("sk_test_");return NextResponse.json({state:ready?"available":"unavailable",mode:"sandbox"},{status:ready?200:503,headers:{"Cache-Control":"no-store"}});}
 const reply=(status:number,state:string,data:Record<string,unknown>={})=>NextResponse.json({state,...data},{status,headers:{"Cache-Control":"no-store","Referrer-Policy":"no-referrer"}});
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const ref=/^NIMV3TEST-[a-f0-9]{32}$/;
