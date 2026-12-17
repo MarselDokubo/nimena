@@ -25,6 +25,7 @@ jobs:
       - run: npm ci
       - run: node scripts/test-v3-structured-records.mjs
       - run: node --experimental-strip-types scripts/test-v3-certificate-crypto.mjs
+      - run: node --experimental-strip-types scripts/test-v3-cm3-months.mjs
       - run: npx tsc --noEmit
       - run: npm run build
         env:
