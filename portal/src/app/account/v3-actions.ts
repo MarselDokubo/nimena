@@ -45,7 +45,7 @@ export async function revisedAction(form:FormData){
  const op=String(form.get("op")||""),caseId=String(form.get("case_id")||""),revision=Number(form.get("revision")||0);
  const sendShared=async(requestId:string)=>{
   const token=(await cookies()).get(sessionCookie)?.value;
-  if(!token||!account.roles.includes("v3_applicant"))return "mail_failed";
+  if(!token||!account.roles.some(r=>r==="v3_applicant"||r==="v3_nominator"))return "mail_failed";
   try{
    const response=await fetch("https://nimena-membership-portal.vercel.app/api/v3/benefactor-mail",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({case_id:caseId,request_id:requestId}),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(30000)});
    const outcome=await response.json();
