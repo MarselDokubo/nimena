@@ -1,8 +1,10 @@
 import {revisedRequest} from "@/lib/v3-isolated";
 import {PendingButton} from "@/components/pending-button";
 import {v3AdminAction} from "./v3-admin-actions";
+import {InviteAdminForm} from "./v3-invite-form";
+import {revokeInvite} from "./v3-invite-actions";
 const root="/account?workspace=revised&view=admin";
-export const adminSections=[["overview","Overview"],["applications","Applications and assignments"],["appointments","Officer appointments"],["directory","Sponsor directory"],["tariffs","Tariff catalogue"],["payments","Financial reporting"],["register","Membership register"],["audit","Audit history"],["changes","Administrative changes"],["requests","Configuration requests"]] as const;
+export const adminSections=[["overview","Overview"],["invitations","Account invitations"],["applications","Applications and assignments"],["appointments","Officer appointments"],["directory","Sponsor directory"],["tariffs","Tariff catalogue"],["payments","Financial reporting"],["register","Membership register"],["audit","Audit history"],["changes","Administrative changes"],["requests","Configuration requests"]] as const;
 type Row=Record<string,unknown>;
 const pretty=(x:unknown)=>x===null||x===undefined?"—":typeof x==="boolean"?x?"Yes":"No":typeof x==="object"?JSON.stringify(x):String(x);
 const money=(x:unknown,currency="NGN")=>typeof x==="number"?new Intl.NumberFormat("en-NG",{style:"currency",currency:currency==="USD"?"USD":"NGN"}).format(x/100):"—";
@@ -18,6 +20,10 @@ function AssignmentForm({caseId,revision,row,enabled}:{caseId:string;revision:nu
 }
 export async function V3Admin({section,caseId,search,page,readOnly}:{section:string;caseId?:string;search?:string;page?:string;readOnly:boolean}){
  const selected=adminSections.some(([key])=>key===section)?section:"overview",q=(search||"").slice(0,150),n=Math.min(1000,Math.max(0,Math.floor(Number(page)||0)));
+ if(selected==="invitations"){
+ const r=await revisedRequest("account_invite_list");if(readOnly)return <section className="nw-card"><p>Invitation management is restricted to administrators.</p></section>;
+ return <><InviteAdminForm/><Rows title="Invitation history" rows={Array.isArray(r)?r:[]} fields={["email","role","office","created_at","expires_at","consumed_at","revoked_at"]} actions={x=>!x.consumed_at&&!x.revoked_at?<form action={revokeInvite}><input type="hidden" name="id" value={String(x.id)}/><PendingButton className="nw-secondary" pendingLabel="Revoking…">Revoke unused invitation</PendingButton></form>:null}/></>;
+ }
  if(selected==="overview"){
  const d=await revisedRequest("admin_overview");if(!d?.role)return <section className="nw-card"><h2>Administration unavailable</h2><p>Current administrative authority and MFA required.</p></section>;
  return <><section className="nw-card"><h2>Operational overview</h2><p>{readOnly?"Read-only audit access.":"Administrative controls only; no power to approve applications or mark payments verified."} All figures are controlled preview records.</p><div style={{display:"grid",gridTemplateColumns:"repeat(auto-fit,minmax(160px,1fr))",gap:14}}>{[["Applications",d.cases],["Submitted",d.submitted],["Current test members",d.members],["Corrections pending",d.pending_corrections],["Sandbox transactions",d.payments],["Verified sandbox value",money(d.verified_minor)],["Active tariffs",d.active_tariffs],["Certificate drafts",d.certificate_drafts]].map(([label,value])=><div className="nw-qualification" key={label}><p>{label}</p><h2>{value}</h2></div>)}</div></section><Rows title="Application stages" rows={d.grade_stages||[]} fields={["grade","stage","count"]}/><Rows title="Sandbox payment states" rows={d.payment_states||[]} fields={["state","count","amount_minor"]}/><Rows title="Evidence screening" rows={d.evidence_states||[]} fields={["state","count"]}/><Rows title="Benefactor requests" rows={d.benefactor_states||[]} fields={["state","count"]}/></>;

@@ -3,7 +3,7 @@ import {randomBytes,createHash} from "node:crypto";
 import {cookies} from "next/headers";
 import {redirect} from "next/navigation";
 import {authConfig,sessionCookie} from "@/lib/account-session";
-import {authEmailEnabled,authOrigin,registrationConfig,pkceCookie,recoveryCookie,secureAuthCookie} from "@/lib/v2-auth-config";
+import {authEmailEnabled,authOrigin,registrationConfig,inviteConfig,pkceCookie,recoveryCookie,secureAuthCookie} from "@/lib/v2-auth-config";
 const emailPattern=/^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 function strongPassword(p:string){return p.length>=12&&p.length<=128;}
 export async function startAuthEmail(form:FormData){
@@ -31,4 +31,16 @@ export async function finishRecovery(form:FormData){
  if(!success)redirect("/auth/access?mode=reset&error=unavailable");
  jar.delete(recoveryCookie);jar.delete(pkceCookie);jar.delete(sessionCookie);
  redirect("/?notice=password_reset");
+}
+
+export async function startInvitedAccount(form:FormData){
+ const token=String(form.get("invite")||""),email=String(form.get("email")||"").trim().toLowerCase(),password=String(form.get("password")||""),cfg=authConfig(),invite=inviteConfig();
+ if(!cfg||!invite||! /^[a-f0-9]{64}$/.test(token)||!emailPattern.test(email)||email.length>254||!strongPassword(password)||password!==String(form.get("confirm_password")||"")||form.get("privacy")!=="on")redirect("/auth/invite?error=invalid");
+ const hash=createHash("sha256").update(token).digest("hex");let permitted=false;
+ try{const r=await fetch(cfg.url+"/rest/v1/rpc/v3_invite_check",{method:"POST",headers:{apikey:cfg.key,"Content-Type":"application/json"},body:JSON.stringify({p_hash:hash,p_email:email}),cache:"no-store",signal:AbortSignal.timeout(8000)});permitted=r.ok&&await r.json()===true;}catch{}
+ if(!permitted)redirect("/auth/invite?error=invalid");
+ const verifier=randomBytes(48).toString("base64url"),challenge=createHash("sha256").update(verifier).digest("base64url"),jar=await cookies();
+ jar.set(pkceCookie,"invite:"+verifier+":"+hash,{...secureAuthCookie,maxAge:3600});
+ try{await fetch(cfg.url+"/auth/v1/signup?redirect_to="+encodeURIComponent(invite.origin+"/auth/callback"),{method:"POST",headers:{apikey:cfg.key,"Content-Type":"application/json"},body:JSON.stringify({email,password,code_challenge:challenge,code_challenge_method:"s256"}),cache:"no-store",signal:AbortSignal.timeout(10000)});}catch{}
+ redirect("/auth/invite?sent=1");
 }

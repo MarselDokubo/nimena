@@ -8,7 +8,7 @@ export async function GET(request:Request){
  const code=new URL(request.url).searchParams.get("code")||"";
  const fail=()=>Response.redirect(authOrigin+"/auth/access?error=expired",303);
  jar.delete(pkceCookie);
- if(!authEmailEnabled()||!config||!["signup","recovery"].includes(mode)||! /^[A-Za-z0-9_-]{64}$/.test(verifier||"")||! /^[A-Za-z0-9_-]{20,200}$/.test(code))return fail();
+ if(!authEmailEnabled()||!config||!["signup","recovery","invite"].includes(mode)||! /^[A-Za-z0-9_-]{64}$/.test(verifier||"")||! /^[A-Za-z0-9_-]{20,200}$/.test(code))return fail();
  try{
  const r=await fetch(config.url+"/auth/v1/token?grant_type=pkce",{method:"POST",headers:{apikey:config.key,"Content-Type":"application/json"},body:JSON.stringify({auth_code:code,code_verifier:verifier}),cache:"no-store",signal:AbortSignal.timeout(10000)});
  if(!r.ok)return fail();const x=await r.json();if(typeof x.access_token!=="string"||typeof x.user?.id!=="string"||!x.user.email_confirmed_at||x.user.is_anonymous)return fail();
@@ -19,10 +19,10 @@ export async function GET(request:Request){
  }
  const registration=registrationConfig(),secret=process.env.SUPABASE_SECRET_KEY;
  let enrolled=false;
- if(registration&&registration.version===privacy&&process.env.VERCEL_ENV==="preview"&&process.env.NIMENA_V3_ISOLATED==="true"){
- const z=await fetch(config.url+"/rest/v1/rpc/v3_enroll_confirmed_signup",{method:"POST",headers:{apikey:config.key,Authorization:"Bearer "+x.access_token,"Content-Type":"application/json"},body:JSON.stringify({p_privacy_version:privacy}),cache:"no-store",signal:AbortSignal.timeout(8000)});
+ if(mode==="invite"&&process.env.VERCEL_ENV==="preview"&&process.env.NIMENA_V3_ISOLATED==="true"&&/^[a-f0-9]{64}$/.test(privacy)){
+ const z=await fetch(config.url+"/rest/v1/rpc/v3_invite_claim",{method:"POST",headers:{apikey:config.key,Authorization:"Bearer "+x.access_token,"Content-Type":"application/json"},body:JSON.stringify({p_hash:privacy}),cache:"no-store",signal:AbortSignal.timeout(8000)});
  enrolled=z.ok&&(await z.json())===true;
- }else if(registration&&registration.version===privacy&&secret?.startsWith("sb_secret_")){
+ }else if(mode==="signup"&&registration&&registration.version===privacy&&secret?.startsWith("sb_secret_")){
  const z=await fetch(config.url+"/rest/v1/rpc/v2_enroll_confirmed_test_signup",{method:"POST",headers:{apikey:secret,"Content-Type":"application/json"},body:JSON.stringify({p_user:x.user.id,p_privacy_version:privacy}),cache:"no-store",signal:AbortSignal.timeout(8000)});
  enrolled=z.ok&&(await z.json())===true;
  }
