@@ -15,7 +15,7 @@ export async function POST(req:Request){
  const rpc=async(name:string,body:Record<string,unknown>,privileged=false)=>{
   const r=await fetch(url+"/rest/v1/rpc/"+name,{method:"POST",headers:privileged?{apikey:secret,...(!secret.startsWith("sb_secret_")?{Authorization:"Bearer "+secret}:{}),"Content-Type":"application/json"}:{apikey:pub,Authorization:auth,"Content-Type":"application/json"},body:JSON.stringify(body),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(8000)});return r.ok?await r.json():null;
  };
- if(b.charge_code!==undefined&&(typeof b.charge_code!=="string"||!["","A003","A004","A005","A008","A009","A010","B003","B004","B005"].includes(b.charge_code)))return reply(400,"unavailable");
+ if(b.charge_code!==undefined&&(typeof b.charge_code!=="string"||!["","A002","A003","A004","A005","A006","A007","A008","A009","A010","A011","A012","A013","B001","B002","B003","B004","B005"].includes(b.charge_code)))return reply(400,"unavailable");
  const p={case_id:b.case_id,revision:b.revision,reference:b.reference,charge_code:b.charge_code};
  try{
   const user=await fetch(url+"/auth/v1/user",{headers:{apikey:pub,Authorization:auth},cache:"no-store",redirect:"error",signal:AbortSignal.timeout(8000)});
