@@ -22,6 +22,8 @@ export async function GET(request:Request){
  if(mode==="invite"&&process.env.VERCEL_ENV==="preview"&&process.env.NIMENA_V3_ISOLATED==="true"&&/^[a-f0-9]{64}$/.test(privacy)){
  const z=await fetch(config.url+"/rest/v1/rpc/v3_invite_claim",{method:"POST",headers:{apikey:config.key,Authorization:"Bearer "+x.access_token,"Content-Type":"application/json"},body:JSON.stringify({p_hash:privacy}),cache:"no-store",signal:AbortSignal.timeout(8000)});
  enrolled=z.ok&&(await z.json())===true;
+ }else if(mode==="signup"&&registration&&registration.version===privacy&&process.env.VERCEL_ENV==="preview"&&process.env.NIMENA_V3_ISOLATED==="true"){
+ const z=await fetch(config.url+"/rest/v1/rpc/v3_enroll_confirmed_signup",{method:"POST",headers:{apikey:config.key,Authorization:"Bearer "+x.access_token,"Content-Type":"application/json"},body:JSON.stringify({p_privacy_version:privacy}),cache:"no-store",signal:AbortSignal.timeout(8000)});enrolled=z.ok&&(await z.json())===true;
  }else if(mode==="signup"&&registration&&registration.version===privacy&&secret?.startsWith("sb_secret_")){
  const z=await fetch(config.url+"/rest/v1/rpc/v2_enroll_confirmed_test_signup",{method:"POST",headers:{apikey:secret,"Content-Type":"application/json"},body:JSON.stringify({p_user:x.user.id,p_privacy_version:privacy}),cache:"no-store",signal:AbortSignal.timeout(8000)});
  enrolled=z.ok&&(await z.json())===true;

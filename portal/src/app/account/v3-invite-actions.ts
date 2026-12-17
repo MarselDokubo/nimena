@@ -1,19 +1,36 @@
 "use server";
 import {randomBytes,createHash} from "node:crypto";
-import {currentAccount} from "@/lib/account-session";
+import {cookies} from "next/headers";
+import {currentAccount,sessionCookie} from "@/lib/account-session";
 import {revisedRequest} from "@/lib/v3-isolated";
 import {inviteConfig} from "@/lib/v2-auth-config";
 import {revalidatePath} from "next/cache";
-export type InviteResult={message:string;link?:string};
+import {redirect} from "next/navigation";
+import {accountRoles,emailDomainSuggestion,roleLabel} from "./v3-account-roles";
+export type InviteResult={message:string;link?:string;ok?:boolean};
+const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const root="/account?workspace=revised&view=admin&section=invitations";
+async function authorised(){const a=await currentAccount();return a?.aal==="aal2"&&a.roles.includes("v3_admin");}
+async function issue(op:string,p:Record<string,unknown>):Promise<InviteResult>{
+ const cfg=inviteConfig();if(!cfg||!await authorised())return {message:"Invitation service or authority unavailable."};
+ const token=randomBytes(32).toString("hex"),hash=createHash("sha256").update(token).digest("hex");
+ const r=await revisedRequest(op,{...p,token_hash:hash});
+ if(r?.error==="existing_account")return {message:"This email already has an account ("+roleLabel(String(r.role||"existing account"))+"). Use Existing accounts to inspect it."};
+ if(r?.error==="rate_limit")return {message:"Invitation limit reached. Try again later."};
+ if(!r?.id)return {message:"Invitation could not be issued. Check the current account authority and recipient details."};
+ const link=cfg.origin+"/auth/invite#"+token;let accepted=false;
+ const auth=(await cookies()).get(sessionCookie)?.value;
+ if(auth)try{const sent=await fetch("https://nimena-membership-portal.vercel.app/api/v3/account-invite-mail",{method:"POST",headers:{Authorization:"Bearer "+auth,"Content-Type":"application/json"},body:JSON.stringify({id:r.id,token}),cache:"no-store",redirect:"error",signal:AbortSignal.timeout(25000)});accepted=sent.ok&&(await sent.json()).state==="provider_accepted";}catch{}
+ revalidatePath("/account");return {ok:true,message:accepted?"Invitation accepted by the email provider. Inbox delivery is not yet confirmed.":"Invitation created, but email delivery could not be confirmed. Copy the private activation link or resend from history.",link};
+}
 export async function issueInvite(_prev:InviteResult,form:FormData):Promise<InviteResult>{
- const a=await currentAccount(),cfg=inviteConfig();if(!cfg||a?.aal!=="aal2"||!a.roles.includes("v3_admin"))return {message:"Invitation service or authority unavailable."};
- const token=randomBytes(32).toString("hex"),role=String(form.get("role")||""),office=String(form.get("office")||"");
- const r=await revisedRequest("account_invite_create",{email:String(form.get("email")||"").trim().toLowerCase(),role,office:["applicant","benefactor"].includes(role)?"":office,authority:String(form.get("authority")||""),token_hash:createHash("sha256").update(token).digest("hex")});
- if(!r?.id)return {message:"Invitation could not be issued. Check the role, email and authority. Existing accounts need separate review."};
- revalidatePath("/account");return {message:"Invitation created. Share the link privately with the named recipient. It is displayed once and expires in seven days.",link:cfg.origin+"/auth/invite#"+token};
+ const email=String(form.get("email")||"").trim().toLowerCase(),role=accountRoles.find(x=>x.key===form.get("role")),authority=String(form.get("authority")||"").trim(),domain=emailDomainSuggestion(email);
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)||email.length>254||!role)return {message:"Enter a valid email and choose an account role."};
+ if(domain)return {message:"Check the email domain. Did you mean "+email.split("@")[0]+"@"+domain+"?"};
+ if(role.office&&(authority.length<3||authority.length>2000))return {message:"Enter an appointment or authorisation reference."};
+ return issue("account_invite_create",{email,role:role.role,office:role.office,authority});
 }
-export async function revokeInvite(form:FormData){
- const a=await currentAccount(),id=String(form.get("id")||"");if(a?.aal==="aal2"&&a.roles.includes("v3_admin")&&/^[0-9a-f-]{36}$/.test(id))await revisedRequest("account_invite_revoke",{id});revalidatePath("/account");
-}
-
-export async function disableInvitedAccount(form:FormData){const a=await currentAccount(),id=String(form.get("id")||""),reason=String(form.get("authority")||"").trim();if(a?.aal==="aal2"&&a.roles.includes("v3_admin")&&/^[0-9a-f-]{36}$/.test(id)&&reason.length>=3&&reason.length<=2000)await revisedRequest("account_test_disable",{id,authority:reason});revalidatePath("/account");}
+export async function resendInvite(_prev:InviteResult,form:FormData):Promise<InviteResult>{const id=String(form.get("id")||"");return uuid.test(id)?issue("account_invite_resend",{id}):{message:"Invitation unavailable."};}
+export async function revokeInvite(form:FormData){const id=String(form.get("id")||"");if(await authorised()&&uuid.test(id))await revisedRequest("account_invite_revoke",{id});revalidatePath("/account");}
+export async function disableInvitedAccount(form:FormData){const id=String(form.get("id")||""),reason=String(form.get("authority")||"").trim();if(await authorised()&&uuid.test(id)&&reason.length>=3&&reason.length<=2000)await revisedRequest("account_test_disable",{id,authority:reason});revalidatePath("/account");}
+export async function changeAccountStatus(form:FormData){const id=String(form.get("user_id")||""),reason=String(form.get("authority")||"").trim(),enabled=String(form.get("enabled")||"");let ok=false;if(await authorised()&&uuid.test(id)&&reason.length>=3&&reason.length<=2000&&["true","false"].includes(enabled))ok=!!(await revisedRequest("account_status",{user_id:id,authority:reason,enabled:enabled==="true"}))?.id;redirect(root+"&result="+(ok?"admin_saved":"blocked"));}
