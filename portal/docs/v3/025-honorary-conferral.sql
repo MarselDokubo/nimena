@@ -164,7 +164,7 @@ begin
  update nimena_v3_config.lifecycle_notices set read_at=coalesce(read_at,now()) where id=(p->>'id')::uuid and recipient_id=u;
  return jsonb_build_object('ok',found);
  end if;
- select jsonb_build_object('reference',a.reference,'receipt','TEST-REC-'||substr(a.reference,11),'amount_kobo',a.amount_minor,'currency',a.currency,'grade',c.grade,'description',t.purpose,'case_reference',c.id,'paid_at',a.paid_at,'applicant_name',coalesce(s.content->'payload'->>'name','Not recorded'))
+ select jsonb_build_object('reference',a.reference,'receipt','TEST-REC-'||substr(a.reference,11),'amount_kobo',a.amount_minor,'currency',a.currency,'grade',c.grade,'description',t.purpose,'case_reference',c.id,'paid_at',a.paid_at,'applicant_name',coalesce(case when c.grade='honorary' then s.content->'payload'->>'nominee' else s.content->'payload'->>'name' end,'Not recorded'))
  into r from nimena_v3_config.payment_test_attempts a
  join nimena_v3_config.intake_cases c on c.id=a.case_id
  join nimena_v3_config.intake_snapshots s on s.case_id=a.case_id and s.revision=a.case_revision
