@@ -13,7 +13,7 @@ export async function startAuthEmail(form:FormData){
  if(mode==="signup"&&(!registration||form.get("privacy")!=="on"||!strongPassword(password)||password!==String(form.get("confirm_password")||"")))redirect("/auth/access?mode=signup&error=invalid");
  const verifier=randomBytes(48).toString("base64url"),challenge=createHash("sha256").update(verifier).digest("base64url");
  const jar=await cookies();jar.set(pkceCookie,mode+":"+verifier+":"+(mode==="signup"?registration!.version:"none"),{...secureAuthCookie,maxAge:3600});
- const body:Record<string,unknown>={email,code_challenge:challenge,code_challenge_method:"s256"};if(mode==="signup")body.password=password;
+ const body:Record<string,unknown>={email,code_challenge:challenge,code_challenge_method:"s256"};if(mode==="signup"){body.password=password;if(process.env.VERCEL_ENV==="preview"&&process.env.NIMENA_V3_ISOLATED==="true")body.data={nimena_v3_signup:true};}
  try{await fetch(config.url+"/auth/v1/"+(mode==="signup"?"signup":"recover")+"?redirect_to="+encodeURIComponent(authOrigin+"/auth/callback"),{method:"POST",headers:{apikey:config.key,"Content-Type":"application/json"},body:JSON.stringify(body),cache:"no-store",signal:AbortSignal.timeout(10000)});}catch{}
  // Identical response for unknown accounts and upstream rejection; do not disclose account existence.
  redirect("/auth/access?mode="+mode+"&sent=1");

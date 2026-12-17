@@ -8,6 +8,7 @@ const root="/account?workspace=revised";
 function destination(n:Notice,role:string,assigned:Record<string,string>){
  const id=encodeURIComponent(n.case_id);
  if(role==="admin"||role==="auditor")return root+"&view=admin&section=applications&case="+id;
+ if(role==="officer"&&n.kind==="certificate_review_requested")return root+"&view=certificates&office=national_chair&case="+id;
  if(role==="officer"||(role==="reviewer"&&n.kind.startsWith("office_"))){const o=assigned[n.case_id];return root+"&view=institutional"+(o?"&case="+id+"&office="+encodeURIComponent(o):"");}
  if(role==="sponsor"||role==="nominator"&&n.kind.startsWith("honorary_endorsement"))return root+"&view="+(n.kind.startsWith("honorary_")?"honorary-endorsements":"sponsors")+"&case="+id;
  if(role==="benefactor")return root;
