@@ -81,6 +81,12 @@ Baseline e2656eb; retain V2 applicant design and controls, implement the parent 
 - CSV export is available for the selected report page, with the same MFA/role checks and formula-injection mitigation. SQL regression assertions are staged; authenticated and database execution remain outstanding. The existing database currently has zero current system-admin role records, zero current auditor appointments and zero enabled tariffs. No new privileges have been granted.
 - Draft application counts are separated from Secretariat screening. The assignment operation rejects unknown review bodies.
 
+## B6a — registration and recovery
+- Reuses existing PKCE signup/recovery pages and password validation; preview-specific fixed callback origin and explicit enable flags. No service secret required in shared preview.
+- SQL 019 permits newly confirmed dedicated accounts to enrol as applicant only, with current privacy consent, no existing V2 role/test access/appointment, no re-enabling disabled identities. Policy starts empty/disabled.
+- Requires exact preview callback allowlisting in Supabase, email delivery configuration, privacy version and explicit registration policy activation. Existing V2 auth trigger may grant a public role and consequently block V3 self-enrolment; inspect and test before activation. No auth settings changed.
+- No live signup, recovery or migration executed.
+
 ## Before deployment (release blockers)
 1. Apply SQL 009 to an isolated test database with same baseline; test owner upload/read/delete, wrong case/route/role, anonymous access, duplicate passport, size/MIME, concurrent upload/lock, post-lock immutability, legacy storage access and snapshot linkage. Do not apply to live shared database until accepted.
 2. Wire scanner and restricted reviewer viewing, scan digest and independent verification, correction and supersession. The scan gate blocks acceptance until then.
