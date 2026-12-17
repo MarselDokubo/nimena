@@ -4,7 +4,7 @@ import {PendingButton} from "@/components/pending-button";
 import {revisedAction} from "./v3-actions";
 type Row={kind:string;source_start:string;source_end:string;start:string;end:string;eligible:string;senior:string;asset:string;role:string;evidence:string;working:string;senior_working:string;verification:string;verified:string;comparable:string};
 const empty=():Row=>({kind:"Sea",source_start:"",source_end:"",start:"",end:"",eligible:"",senior:"0",asset:"",role:"",evidence:"",working:"",senior_working:"",verification:"",verified:"",comparable:""});
-export function V3Ledger({id,revision}:{id:string;revision:number}){
+export function V3Ledger({id,revision,methods=[]}:{id:string;revision:number;methods?:{code:string;description:string;authority:string}[]}){
  const [rows,setRows]=useState<Row[]>([empty()]);
  const [anchor,setAnchor]=useState(""),[cutoff,setCutoff]=useState(""),[evidence,setEvidence]=useState(""),[method,setMethod]=useState("");
  const set=(i:number,k:keyof Row,v:string)=>setRows(rs=>rs.map((r,j)=>j===i?{...r,[k]:v}:r));
@@ -14,7 +14,7 @@ export function V3Ledger({id,revision}:{id:string;revision:number}){
  <label className="nw-outlined-field"><span className="nw-field-caption">Watchkeeper qualification date</span><input type="date" required value={anchor} onChange={e=>setAnchor(e.target.value)}/></label>
  <label className="nw-outlined-field"><span className="nw-field-caption">Assessment cut-off</span><input type="date" required value={cutoff} onChange={e=>setCutoff(e.target.value)}/></label>
  <label className="nw-outlined-field"><span className="nw-field-caption">Anchor evidence reference</span><input required value={evidence} onChange={e=>setEvidence(e.target.value)}/></label>
- <label className="nw-outlined-field"><span className="nw-field-caption">Accepted month method and working reference</span><textarea required value={method} onChange={e=>setMethod(e.target.value)}/></label>
+ <label className="nw-outlined-field"><span className="nw-field-caption">Accepted month method and working reference</span><select required value={method} onChange={e=>setMethod(e.target.value)}><option value="">Select approved month method</option>{methods.map(m=><option key={m.code} value={m.code}>{m.code} · {m.description} · {m.authority}</option>)}</select></label>
  {rows.map((r,i)=><fieldset className="nw-qualification" key={i}><legend>Service period {i+1}</legend><label className="nw-outlined-field"><span className="nw-field-caption">Service category</span><select value={r.kind} onChange={e=>set(i,"kind",e.target.value)}><option>Sea</option><option>Shore</option></select></label>
  {(["source_start","source_end","start","end"] as const).map(k=><label className="nw-outlined-field" key={k}><span className="nw-field-caption">{k.replaceAll("_"," ")}</span><input type="date" required value={r[k]} onChange={e=>set(i,k,e.target.value)}/></label>)}
  {(["eligible","senior"] as const).map(k=><label className="nw-outlined-field" key={k}><span className="nw-field-caption">{k==="eligible"?"Eligible months":"Responsible sea subset months"}</span><input type="number" min="0" step="any" required value={r[k]} onChange={e=>set(i,k,e.target.value)}/></label>)}
