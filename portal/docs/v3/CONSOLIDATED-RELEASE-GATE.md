@@ -1,0 +1,15 @@
+# V3 consolidated release gate — 2026-12-17
+This is a controlled test implementation, not an approved production launch.
+
+## Evidence obtained
+- Migration chain 007–029 executed in a rollback-only scratch copy of the current private V3 schema, with storage tables and public RPC wrappers redirected to separate scratch schemas. No original application records copied; only rule/catalogue data and a foreign-key reference to an enabled test identity for the synthetic fixture.
+- The evidence-upload migration 009 had a PL/pgSQL CASE parsing defect, corrected with parentheses. The second successful migration run included empty-case/security smoke checks and a simulated guest payment fixture. Scratch schema removal and unchanged original payment/certificate tables were independently checked.
+- The exact source blob of the Ed25519 helper (84d12cc6c136fff41c63ac0253a2347d3c6caebe) was exercised using disposable keys; 14/14 tests passed. The fixture is not a full role/UI/Paystack acceptance run.
+
+## Run before release
+1. Run `npm ci`, `npx tsc --noEmit`, `node scripts/test-v3-structured-records.mjs`, `node --experimental-strip-types scripts/test-v3-certificate-crypto.mjs`, and `npm run build` from portal. No live secrets in CI.
+2. Provision/identify isolated staging with the approved V2 and V3 baseline; apply 007–029 sequentially and run the SQL regressions in docs/v3/tests. Do not blindly reapply historical 006a. Validate actual deployed auth/storage policies independently.
+3. Configure named test actor/office assignments, tariff authority, route policy and the CM3 accepted method; no fabricated identity or blanket gate override. Exercise all six grades and role isolation, corrections, nomination, sponsorship, Finance reversal and certificate supersession.
+4. Enable guest test payments only in the existing trusted production-facing adapter when the V3 schema is applied and the approved test recipient allowlist is populated. The existing adapter rejects live Paystack keys. Exercise fresh OTP, wrong/replayed code, partial/full settlement, provider timeout, receipt, reversal and Council-authorised Honorary payer.
+5. Configure a **separate** Ed25519 test key via secure server environment `NIMENA_V3_TEST_CERTIFICATE_PRIVATE_KEY_B64` (PKCS#8 PEM base64) and matching `NIMENA_V3_TEST_CERTIFICATE_PUBLIC_KEY_B64` (SPKI PEM base64); private key must never be in a preview/browser/log/repository. Set `NIMENA_V3_TEST_CERTIFICATE_ENABLED` only after approved test records are available. Public key may be available to the protected preview verifier. Current renderer is a watermarked specimen; proof is detached. The approved official renderer, exact typography, logo, green visible signature, managed production signing authority and release approval are still prerequisites for real certificates. The shared database had one Graduate template without complete approval/assets at inspection.
+6. Run protected preview browser acceptance with genuine sandbox provider calls, negative tests, security review, and release approval. No payment activation or public member credential release until gates pass.

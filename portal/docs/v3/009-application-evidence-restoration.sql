@@ -39,7 +39,7 @@ begin
  and split_part(o.name,'/',1)=u::text and split_part(o.name,'/',2)=c.id::text
  and not exists(select 1 from nimena_v3_config.draft_evidence_exclusions x where x.case_id=c.id and x.storage_path=o.name)
  and case when a[3]='passport' then split_part(o.name,'/',3)='passport' else split_part(o.name,'/',3)<>'passport' end;
- if n>=case when a[3]='passport' then 1 else 20 end then return false;end if;
+ if n>=(case when a[3]='passport' then 1 else 20 end) then return false;end if;
  end if;
  return true;
 exception when invalid_text_representation then return false;
