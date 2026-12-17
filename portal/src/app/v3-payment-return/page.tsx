@@ -1,0 +1,1 @@
+export default function PaymentReturn(){return <main style={{maxWidth:600,margin:"80px auto",padding:24}}><h1>Return to your NIMENA application</h1><p>Your sandbox checkout has ended. Switch back to the preview application and select Verify sandbox transaction. This page does not confirm payment or membership.</p><p>No actual financial obligation is created.</p></main>;}
