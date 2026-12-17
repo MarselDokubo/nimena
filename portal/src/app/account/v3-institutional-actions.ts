@@ -8,7 +8,7 @@ export async function institutionalAction(form:FormData){
  if(!/^[0-9a-f-]{36}$/i.test(id)||!Number.isSafeInteger(revision)||revision<1||!["secretariat","committee","board","committee_chair","board_chair","national_chair","council","council_chair","finance"].includes(office))redirect("/account?workspace=revised&result=invalid");
  const record:Record<string,unknown>={};
  for(const k of ["reason","authority_reference","meeting_reference","quorum_reference","conditions","register_reference","identity_reference","contribution_reference","motion_reference","effective_date","conditions_evidence","recognition_evidence","recognition_date"])record[k]=val(k);
- for(const k of ["collective_record","quorum_confirmed","nonmember_checked","package_checked","collective_motion_checked","conflict_free","sandbox_only","payments_checked","conditions_checked","new_member_checked","source_checked","recognition_checked","recovery_checked"])record[k]=form.get(k)==="on";
+ for(const k of ["collective_record","quorum_confirmed","nonmember_checked","package_checked","collective_motion_checked","conflict_free","sandbox_only","payments_checked","conditions_checked","new_member_checked","source_checked","recognition_checked","recovery_checked","identity_checked","nominators_not_nominee"])record[k]=form.get(k)==="on";
  const r=await revisedRequest("institutional_action",{case_id:id,revision,office,action:val("action"),last_event:val("last_event"),list_id:val("list_id"),finance_id:val("finance_id"),conflict_free:record.conflict_free?"yes":"no",record});
  redirect("/account?workspace=revised&view=institutional&case="+id+"&office="+office+"&result="+(r?.id?"institutional_saved":"institutional_blocked"));
 }
