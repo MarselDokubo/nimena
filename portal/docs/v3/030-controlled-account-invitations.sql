@@ -7,7 +7,7 @@ create table nimena_v3_config.account_invitations(
  id uuid primary key default gen_random_uuid(),email text not null check(email=lower(btrim(email)) and length(email)<=254),role text not null check(role in ('applicant','benefactor','reviewer','officer','auditor')),
  office text,token_hash text not null unique check(token_hash~'^[a-f0-9]{64}$'),issued_by uuid not null references auth.users(id),authority text not null,
  created_at timestamptz not null default now(),expires_at timestamptz not null default now()+interval '7 days',consumed_at timestamptz,consumed_by uuid references auth.users(id),revoked_at timestamptz,
- check((role in ('applicant','benefactor') and office is null) or (role='reviewer' and office in ('committee','board')) or (role='officer' and office in ('secretariat','committee_chair','board_chair','national_chair','council','council_chair','finance')) or (role='auditor' and office='auditor')));
+ check(((role in ('applicant','benefactor') and office is null) or (role='reviewer' and office in ('committee','board')) or (role='officer' and office in ('secretariat','committee_chair','board_chair','national_chair','council','council_chair','finance')) or (role='auditor' and office='auditor')) is true));
 alter table nimena_v3_config.controlled_test_offices enable row level security;
 alter table nimena_v3_config.account_invitations enable row level security;
 revoke all on nimena_v3_config.controlled_test_offices,nimena_v3_config.account_invitations from public,anon,authenticated,service_role;
@@ -147,10 +147,20 @@ end$$;
 create function nimena_v3_config.invitation_dispatch(op text,p jsonb) returns jsonb language plpgsql security definer set search_path='' as $$
 declare u uuid:=auth.uid();e text;r text;o text;h text;why text;v uuid;
 begin
- if op not in ('account_invite_list','account_invite_create','account_invite_revoke') then return nimena_v3_config.certificate_artifact_dispatch(op,p);end if;
+ if op not in ('account_invite_list','account_invite_create','account_invite_revoke','account_test_disable') then return nimena_v3_config.certificate_artifact_dispatch(op,p);end if;
  if not nimena_v3_config.admin_access(u,'admin') or auth.jwt()->>'aal' is distinct from 'aal2' then raise exception 'Current test administrator with MFA required';end if;
  if op='account_invite_list' then return coalesce((select jsonb_agg(to_jsonb(x)-'token_hash' order by x.created_at desc) from (select * from nimena_v3_config.account_invitations order by created_at desc limit 100) x),'[]');end if;
- if op='account_invite_revoke' then
+ if op='account_test_disable' then
+ why:=btrim(coalesce(p->>'authority',''));
+ if length(why) not between 3 and 2000 then raise exception 'Revocation reason required';end if;
+ select consumed_by into v from nimena_v3_config.account_invitations where id=(p->>'id')::uuid and consumed_by is not null for update;
+ if v is null or v=u then raise exception 'Invited account unavailable';end if;
+ update nimena_v3_config.actors set enabled=false where user_id=v and role<>'admin';
+ if not found then raise exception 'Invited account unavailable';end if;
+ update nimena_v3_config.controlled_test_offices set revoked_at=coalesce(revoked_at,now()) where user_id=v;
+ update nimena_v3_config.reviewer_offices set enabled=false where user_id=v;
+ insert into nimena_v3_config.admin_events(actor_id,action,object_id,reason,authority) values(u,op,v,why,'Controlled test account revocation');
+ elsif op='account_invite_revoke' then
  update nimena_v3_config.account_invitations set revoked_at=now() where id=(p->>'id')::uuid and consumed_at is null and revoked_at is null returning id into v;
  if v is null then raise exception 'Invitation unavailable';end if;
  else
@@ -179,6 +189,7 @@ begin
  -- The shared auth trigger grants every new account a default V2 applicant role. Remove it only for this new, invitation-bound identity.
  update public.user_roles set revoked_at=now() where user_id=u and role='applicant' and revoked_at is null;
  insert into nimena_v3_config.actors(user_id,role,enabled) values(u,i.role,true);
+ insert into nimena_v3_config.registration_consents(user_id,privacy_version) values(u,'test-2026-12-10');
  if i.office is not null then insert into nimena_v3_config.controlled_test_offices(user_id,office,authority,ends_at) values(u,i.office,'Controlled V3 test only: '||i.authority,now()+interval '90 days');end if;
  if i.role='reviewer' then insert into nimena_v3_config.reviewer_offices(user_id,body,enabled) values(u,i.office,true);end if;
  update nimena_v3_config.account_invitations set consumed_at=now(),consumed_by=u where id=i.id;
@@ -211,6 +222,7 @@ begin
  or exists(select 1 from nimena_v2.test_access t where t.user_id=u)
  or exists(select 1 from nimena_v2.appointments a where a.user_id=u)
  then raise exception 'Dedicated V3 test actor required' using errcode='42501';end if;
+ if exists(select 1 from nimena_v3_config.controlled_test_offices o where o.user_id=u) and not exists(select 1 from nimena_v3_config.controlled_test_offices o where o.user_id=u and o.revoked_at is null and o.ends_at>now()) then raise exception 'Controlled test appointment expired or revoked' using errcode='42501';end if;
  return nimena_v3_config.invitation_dispatch(op,p);
 end$function$;
 commit;

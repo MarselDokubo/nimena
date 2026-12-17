@@ -2,7 +2,7 @@ import {revisedRequest} from "@/lib/v3-isolated";
 import {PendingButton} from "@/components/pending-button";
 import {v3AdminAction} from "./v3-admin-actions";
 import {InviteAdminForm} from "./v3-invite-form";
-import {revokeInvite} from "./v3-invite-actions";
+import {revokeInvite,disableInvitedAccount} from "./v3-invite-actions";
 const root="/account?workspace=revised&view=admin";
 export const adminSections=[["overview","Overview"],["invitations","Account invitations"],["applications","Applications and assignments"],["appointments","Officer appointments"],["directory","Sponsor directory"],["tariffs","Tariff catalogue"],["payments","Financial reporting"],["register","Membership register"],["audit","Audit history"],["changes","Administrative changes"],["requests","Configuration requests"]] as const;
 type Row=Record<string,unknown>;
@@ -22,7 +22,7 @@ export async function V3Admin({section,caseId,search,page,readOnly}:{section:str
  const selected=adminSections.some(([key])=>key===section)?section:"overview",q=(search||"").slice(0,150),n=Math.min(1000,Math.max(0,Math.floor(Number(page)||0)));
  if(selected==="invitations"){
  const r=await revisedRequest("account_invite_list");if(readOnly)return <section className="nw-card"><p>Invitation management is restricted to administrators.</p></section>;
- return <><InviteAdminForm/><Rows title="Invitation history" rows={Array.isArray(r)?r:[]} fields={["email","role","office","created_at","expires_at","consumed_at","revoked_at"]} actions={x=>!x.consumed_at&&!x.revoked_at?<form action={revokeInvite}><input type="hidden" name="id" value={String(x.id)}/><PendingButton className="nw-secondary" pendingLabel="Revoking…">Revoke unused invitation</PendingButton></form>:null}/></>;
+ return <><InviteAdminForm/><Rows title="Invitation history" rows={Array.isArray(r)?r:[]} fields={["email","role","office","created_at","expires_at","consumed_at","revoked_at"]} actions={x=>!x.consumed_at&&!x.revoked_at?<form action={revokeInvite}><input type="hidden" name="id" value={String(x.id)}/><PendingButton className="nw-secondary" pendingLabel="Revoking…">Revoke unused invitation</PendingButton></form>:x.consumed_at?<details><summary>Disable test account</summary><form action={disableInvitedAccount}><input type="hidden" name="id" value={String(x.id)}/>{field("authority","Reason for revocation")}<PendingButton className="nw-secondary" pendingLabel="Disabling…">Disable test access</PendingButton></form></details>:null}/></>;
  }
  if(selected==="overview"){
  const d=await revisedRequest("admin_overview");if(!d?.role)return <section className="nw-card"><h2>Administration unavailable</h2><p>Current administrative authority and MFA required.</p></section>;

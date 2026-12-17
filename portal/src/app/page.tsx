@@ -26,7 +26,7 @@ export default async function PortalEntry({ searchParams }: { searchParams: Prom
           <p className="member-entry__notice" id="login-notice"><Icon name="shield" /> <span>Preview environment · Use fictional supporting documents and sandbox payments only.</span></p>
           <div className="member-entry__apply">
             <span>Don&apos;t have an account?</span>
-            {registrationConfig()?<a href="/auth/access?mode=signup">Create an account <Icon name="arrow" /></a>:<a href="/auth/invite">Activate an invited account <Icon name="arrow" /></a>}
+            {registrationConfig()?<a href="/auth/access?mode=signup">Create an account <Icon name="arrow" /></a>:process.env.VERCEL_ENV==="preview"&&process.env.NIMENA_V3_ISOLATED==="true"?<a href="/auth/invite">Activate an invited account <Icon name="arrow" /></a>:<a href="/auth/access?mode=signup">Registration information <Icon name="arrow" /></a>}
           </div>
           
           <div className="member-entry__links">

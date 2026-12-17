@@ -15,3 +15,5 @@ export async function issueInvite(_prev:InviteResult,form:FormData):Promise<Invi
 export async function revokeInvite(form:FormData){
  const a=await currentAccount(),id=String(form.get("id")||"");if(a?.aal==="aal2"&&a.roles.includes("v3_admin")&&/^[0-9a-f-]{36}$/.test(id))await revisedRequest("account_invite_revoke",{id});revalidatePath("/account");
 }
+
+export async function disableInvitedAccount(form:FormData){const a=await currentAccount(),id=String(form.get("id")||""),reason=String(form.get("authority")||"").trim();if(a?.aal==="aal2"&&a.roles.includes("v3_admin")&&/^[0-9a-f-]{36}$/.test(id)&&reason.length>=3&&reason.length<=2000)await revisedRequest("account_test_disable",{id,authority:reason});revalidatePath("/account");}
