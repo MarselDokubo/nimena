@@ -1,3 +1,4 @@
+import {V3Renewals} from "./v3-renewals";
 import {Feedback} from "./v3-feedback";
 import {revisedEnabled,revisedRequest} from "@/lib/v3-isolated";
 import {revisedAction} from "./v3-actions";
@@ -44,11 +45,12 @@ function RoleNav({role,view,office,section}:{role:string;view?:string;office?:st
  add("Assigned institutional cases",root+"&view=institutional",view==="institutional"||role==="officer"&&!view);
  add("Digital certificates",root+"&view=certificates",view==="certificates"&&!office);
  add("CM3 calculator",root+"&view=calculator",view==="calculator");
+ add("Subscription reconciliation",root+"&view=renewal-finance",view==="renewal-finance");
  if(view==="certificates"){add("Certificate preparation",root+"&view=certificates&office=secretariat",office==="secretariat");add("National Chairman certificate queue",root+"&view=certificates&office=national_chair",office==="national_chair");}
  }else if(role==="sponsor"){add("Sponsorship requests",root+"&view=sponsors",!view||view==="sponsors");add("Honorary nominations",root+"&view=honorary-endorsements",view==="honorary-endorsements");}
  else if(role==="nominator"){add("Honorary Fellowship nominations",root,!view);add("New nomination",root+"&view=new",view==="new");add("Honorary endorsements",root+"&view=honorary-endorsements",view==="honorary-endorsements");}
  else if(role==="benefactor"){add("Financial support requests",root,!view);}
- else{add("My applications",root,!view);add("New application",root+"&view=new",view==="new");}
+ else{add("My applications",root,!view);add("New application",root+"&view=new",view==="new");add("Annual subscriptions",root+"&view=renewals",view==="renewals");}
  return <>{items.map(x=><a key={x.url} href={x.url} aria-current={x.active?"page":undefined}>{x.label}</a>)}</>;
 }
 export async function V3Shell({email,heading,nav,children}:{email:string;heading:string;nav?:ReactNode;children:ReactNode}){
@@ -59,6 +61,7 @@ export async function V3Workspace({email,caseId,result,view,office,section,searc
  if(!revisedEnabled())return <V3Shell email={email} heading="Membership workspace"><section className="nw-card"><h2>Workspace unavailable</h2><p>Please sign in with an authorised account.</p></section></V3Shell>;
  const data=await revisedRequest("catalog");
  if(!data)return <V3Shell email={email} heading="Membership workspace"><section className="nw-card"><h2>Workspace unavailable</h2><p>Contact the Secretariat to confirm your account access.</p></section></V3Shell>;
+ if(view==="renewals"||view==="renewal-finance")return <V3Shell email={email} heading={view==="renewal-finance"?"Subscription reconciliation":"Annual subscriptions"} nav={<RoleNav role={data.role} view={view}/>}><V3Renewals finance={view==="renewal-finance"} result={result}/></V3Shell>;
  if(view==="honorary-endorsements"&&["nominator","sponsor"].includes(data.role))return <V3Shell email={email} heading="Honorary nomination endorsements" nav={<RoleNav role={data.role} view={view}/>}><HonoraryEndorsementQueue caseId={caseId}/></V3Shell>;
  if(view==="notices")return <V3Shell email={email} heading="Notifications" nav={<RoleNav role={data.role} view={view}/>}><V3Notices role={data.role} filter={section}/></V3Shell>;
  if(["admin","auditor"].includes(data.role))return <V3Shell email={email} heading={data.role==="admin"?"Administration Control Centre":"Audit Control Centre"} nav={<AdminNav section={section||"overview"}/>}>{result&&<Feedback code={result}/>}<V3Admin section={section||"overview"} caseId={caseId} search={search} page={adminPage} readOnly={data.role==="auditor"}/></V3Shell>;
