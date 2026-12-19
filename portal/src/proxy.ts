@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from "next/server";
 // Until real membership workflows are ready, legacy sample routes are not public.
 export function proxy(request: NextRequest) {
   const path = request.nextUrl.pathname;
-  if (path === "/" || path === "/account" || path === "/account/" ||
+  if (path === "/" || path === "/api/v3/renewal-test" || path === "/api/internal/v3-renewal-mail" || path === "/v3-renewal-return" || path === "/account" || path === "/account/" ||
       path === "/membership" || path === "/membership/" || path === "/privacy" || path === "/privacy/" || path === "/auth/access" || path === "/auth/callback" || path === "/api/certificates/specimen" || path === "/api/receipts" || path === "/api/paystack/callback" || path === "/api/paystack/webhook" || path === "/api/internal/v2-evidence" || path === "/api/internal/v2-mail" || path === "/api/v3/benefactor-mail" || path === "/api/v3/account-invite-mail" || path === "/api/v3/paystack-test" || path === "/api/v3/guest-payment" || path === "/api/v3/certificate-test-service" || path === "/benefactor" || path === "/benefactor/" || path === "/benefactor-payment" || path === "/benefactor-payment/" || path === "/v3-payment-return" || path === "/favicon.ico" || path.startsWith("/_next/") ||
       path.startsWith("/brand/") || path.startsWith("/media/")) {
     return NextResponse.next();
