@@ -1,0 +1,61 @@
+
+begin;
+do $test$
+declare u uuid;v uuid;c uuid;e uuid;l uuid;f uuid;i uuid;fp record;spec record;t jsonb;r text;d date:=nimena_v3_config.renewal_cycle((now() at time zone 'Africa/Lagos')::date);yr date:=(d+interval '1 year')::date;em text;a bigint;cur text;code text;class_id uuid;admin_id uuid:=gen_random_uuid();rel_id uuid;
+begin
+ if has_table_privilege('authenticated','nimena_v3_config.renewal_classification_tests','insert') or has_function_privilege('anon','public.v3_renewal_policy_test(text,jsonb)','execute') then raise exception 'Policy grants';end if;
+ for spec in select * from (values('fellow','retired','B006',1500000,'NGN'),('corporate','retired','B007',1000000,'NGN'),('fellow','overseas','B008',10000,'USD'),('corporate','overseas','B009',7500,'USD')) x(grade,category,charge,amount,currency) loop
+ u:=gen_random_uuid();v:=gen_random_uuid();c:=gen_random_uuid();e:=gen_random_uuid();l:=gen_random_uuid();f:=gen_random_uuid();em:='fixture-'||u||'@example.invalid';
+  insert into auth.users(id,email,email_confirmed_at,created_at,updated_at) values(u,em,now(),now(),now()),(v,'fixture-'||v||'@example.invalid',now(),now(),now());
+ update public.user_roles set revoked_at=now() where user_id in (u,v);
+ insert into nimena_v3_config.actors values(u,'applicant',true),(v,'officer',true);
+ select p.rule_version,p.grade,p.form_code,p.form_version,q.route_code into strict fp from nimena_v3_config.form_profiles p join nimena_v3_config.route_profiles q on q.rule_version=p.rule_version and q.grade=p.grade where p.grade=spec.grade limit 1;
+ insert into nimena_v3_config.intake_cases(id,owner_id,rule_version,grade,route_code,form_code,form_version) values(c,u,fp.rule_version,fp.grade,fp.route_code,fp.form_code,fp.form_version);
+ insert into nimena_v3_config.intake_snapshots(case_id,revision,content) values(c,1,'{}');
+ insert into nimena_v3_config.institutional_events(id,case_id,case_revision,seq,actor_id,office,action,from_stage,to_stage,record) values(e,c,1,1,u,'council','fixture','fixture','fixture','{}');
+ insert into nimena_v3_config.final_lists(id,case_id,case_revision,council_event,content,locked_by) values(l,c,1,e,'{}',u);
+ insert into nimena_v3_config.test_finance_reconciliations(id,case_id,case_revision,list_id,actor_id,payments,authority_reference,reason) values(f,c,1,l,u,'{}','rollback fixture','rollback fixture');
+ insert into nimena_v3_config.test_register(case_id,case_revision,user_id,membership_number,name,grade,effective_date,list_id,finance_id,activated_by,conditions) values(c,1,u,'FIXTURE-'||u,'Rollback fixture',spec.grade,(d-interval '1 year')::date,l,f,u,'{}');
+
+ insert into nimena_v3_config.controlled_test_offices(user_id,office,authority,starts_at,ends_at) values(v,'finance','Rollback evaluation fixture',now()-interval '1 hour',now()+interval '1 hour');
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated','aal','aal1')::text,true);
+ if public.v3_renewal_policy_test('member','{}')->'standing'->>'grade' is distinct from spec.grade then raise exception 'Member standing';end if;
+ if public.v3_renewal_policy_test('request_classification',jsonb_build_object('category',spec.category,'evidence_reference','Rollback evidence reference'))->>'state' is distinct from 'requested' then raise exception 'Classification request';end if;
+ if public.v3_renewal_policy_test('request_classification',jsonb_build_object('category','domestic','evidence_reference','Duplicate request'))->>'state' is distinct from 'classification_exists' then raise exception 'Overlapping category accepted';end if;
+ select id into class_id from nimena_v3_config.renewal_classification_tests where user_id=u and period_start=yr;
+ if nimena_v3_config.generate_renewal_tests(yr,u)<>0 then raise exception 'Pending classification billed';end if;
+ if public.v3_renewal_policy_test('decide_classification',jsonb_build_object('id',class_id,'decision','approved','authority_reference','Fixture authority','reason','Fixture reasons')) is not null then raise exception 'Self-approval';end if;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',v,'role','authenticated','aal','aal1')::text,true);
+ if public.v3_renewal_policy_test('finance','{}') is not null then raise exception 'Finance MFA not required';end if;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',v,'role','authenticated','aal','aal2')::text,true);
+ if public.v3_renewal_policy_test('finance','{}') is null then raise exception 'Finance register unavailable';end if;
+ if public.v3_renewal_policy_test('decide_classification',jsonb_build_object('id',class_id,'decision','approved','authority_reference','Fixture authority','reason','Fixture reasons'))->>'state' is distinct from 'approved' then raise exception 'Classification approval';end if;
+ if nimena_v3_config.generate_renewal_tests(yr,u)<>1 or nimena_v3_config.generate_renewal_tests(yr,u)<>0 then raise exception 'Renewal uniqueness';end if;
+ select id,amount_minor,currency,charge_code into strict i,a,cur,code from nimena_v3_config.renewal_test_invoices where user_id=u and period_start=yr;
+ if a<>spec.amount or cur<>spec.currency or code<>spec.charge then raise exception 'Wrong special rate: %',spec.charge;end if;
+ if (select grade from nimena_v3_config.test_register where user_id=u)<>spec.grade then raise exception 'Grade changed';end if;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated','aal','aal1')::text,true);
+ if public.v3_renewal_policy_test('request_classification',jsonb_build_object('category','domestic','evidence_reference','Late request'))->>'state' is distinct from 'invoice_exists' then raise exception 'Invoice mutation not blocked';end if;
+ t:=public.v3_renewal_test_workspace('reserve',i,null);r:=t->>'reference';
+ if t->>'currency'<>cur or r is null then raise exception 'Currency checkout';end if;
+ if public.v3_renewal_test_record(r,'900099',a,case when cur='USD' then 'NGN' else 'USD' end,'test','success',em,now()) then raise exception 'Wrong currency accepted';end if;
+ if not public.v3_renewal_test_record(r,case spec.charge when 'B006' then '900006' when 'B007' then '900007' when 'B008' then '900008' else '900009' end,a,cur,'test','success',em,now()) then raise exception 'Currency settlement';end if;
+ if public.v3_renewal_test_workspace('receipt',null,r)->>'currency'<>cur then raise exception 'Receipt currency';end if;
+ if public.v3_renewal_policy_test('member','{}')->'standing'->>'official_standing'<>'not_determined' then raise exception 'Official standing granted';end if;
+ if public.v3_renewal_policy_test('member','{}')->'standing'->>'dues_state'<>'invoice_missing' then raise exception 'Future payment counted as current';end if;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',v,'role','authenticated','aal','aal2')::text,true);
+ if public.v3_renewal_policy_test('record_standing',jsonb_build_object('user_id',u,'result','evaluation_clear','source_reference','Fixture source','reason','Fixture review'))->>'state' is distinct from 'dues_unresolved' then raise exception 'Missing invoice clearance';end if;
+ if public.v3_renewal_policy_test('record_standing',jsonb_build_object('user_id',u,'result','review_required','source_reference','Fixture source','reason','Fixture review'))->>'state' is distinct from 'recorded' then raise exception 'Standing record';end if;
+ end loop;
+ if public.v3_renewal_policy_test('request_release',jsonb_build_object('authority_reference','Fixture authority','commencement_on',yr,'merchant_reference','Fixture merchant','standing_reference','Fixture standing','channel_reference','Fixture channel'))->>'state' is distinct from 'requested' then raise exception 'Release request';end if;
+ select id into rel_id from nimena_v3_config.renewal_release_requests where requested_by=v;
+ if public.v3_renewal_policy_test('review_release',jsonb_build_object('id',rel_id,'decision','reviewed_not_activated','reason','Fixture reason')) is not null then raise exception 'Finance self review';end if;
+ insert into auth.users(id,email,email_confirmed_at,created_at,updated_at) values(admin_id,'fixture-'||admin_id||'@example.invalid',now(),now(),now());
+ update public.user_roles set revoked_at=now() where user_id=admin_id;
+ insert into nimena_v3_config.actors values(admin_id,'admin',true);
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',admin_id,'role','authenticated','aal','aal2')::text,true);
+ if public.v3_renewal_policy_test('review_release',jsonb_build_object('id',rel_id,'decision','reviewed_not_activated','reason','Fixture reason'))->>'state' is distinct from 'reviewed_not_activated' then raise exception 'Release review';end if;
+ if public.v3_renewal_policy_test('release','{}')->>'live_enabled'<>'false' then raise exception 'Live collection enabled';end if;
+end $test$;
+select 'PASS: all four special tariffs, classification authorization, invoice hold, currency settlement, standing and release review (rollback only)' as result;
+rollback;
