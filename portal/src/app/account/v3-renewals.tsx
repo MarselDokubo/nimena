@@ -4,7 +4,7 @@ import {authConfig,sessionCookie} from "@/lib/account-session";
 import {revisedEnabled} from "@/lib/v3-isolated";
 import {PendingButton} from "@/components/pending-button";
 
-type Invoice={id:string;membership_number:string;grade:string;period_start:string;period_end:string;amount_minor:number;currency:string;state:string;reference?:string;paid_at?:string;reminder?:number};
+type Invoice={id:string;membership_number:string;grade:string;period_start:string;period_end:string;amount_minor:number;currency:string;state:string;reference?:string;paid_at?:string;reminder?:number;mail?:{kind:string;state:string;attempts:number}[]};
 async function renewalRequest(op:string,invoice?:string,reference?:string){
  if(!revisedEnabled())return null;
  const c=authConfig(),token=(await cookies()).get(sessionCookie)?.value;
@@ -26,6 +26,7 @@ async function renewalAction(form:FormData){
  redirect(back+"&result="+state);
 }
 const money=(n:number,c:string)=>new Intl.NumberFormat("en-NG",{style:"currency",currency:c}).format(n/100);
+const mailLabels:Record<string,string>={queued:"Queued",sending:"Sending",provider_accepted:"Accepted by email provider",failed:"Retry scheduled",delivery_unknown:"Delivery uncertain — review required",cancelled:"Cancelled"};
 const labels:Record<string,string>={outstanding:"Outstanding",verified:"Verified sandbox payment",ready:"Checkout available",initializing:"Checkout being prepared",init_unknown:"Checkout status uncertain",failed:"Payment failed",abandoned:"Payment abandoned",reversed:"Reversed — Finance review required"};
 export async function V3Renewals({finance=false,result}:{finance?:boolean;result?:string}){
  const data=await renewalRequest(finance?"finance_list":"list");
@@ -36,7 +37,8 @@ export async function V3Renewals({finance=false,result}:{finance?:boolean;result
  {finance?<p>Showing up to 500 most recent invoices. Verified: {invoices.filter(i=>i.state==="verified").length} · Outstanding or unresolved: {invoices.filter(i=>i.state!=="verified").length}</p>:data.registered?<form action={renewalAction}><input type="hidden" name="op" value="generate_next"/><PendingButton className="nw-secondary" pendingLabel="Checking…">Generate next-year evaluation invoice</PendingButton></form>:<p>Your renewal invoices become available after evaluation membership activation.</p>}
  {!invoices.length&&<p>No annual renewal invoices have been generated.</p>}
  {invoices.map(i=><article className="nw-qualification" key={i.id}><h3>{i.period_start} to {i.period_end}</h3><p>{i.membership_number} · {i.grade} · {money(i.amount_minor,i.currency)}</p><p><strong>{labels[i.state]||i.state}</strong>{i.reminder!=null&&i.state!=="verified"?" · Reminder milestone: day "+i.reminder:""}</p>{i.reference&&<p>Reference: {i.reference}</p>}
+ {finance&&i.mail&&i.mail.length>0&&<div><h4>Notification history</h4>{i.mail.map(m=><p key={m.kind}>{m.kind.replaceAll("_"," ")} · {mailLabels[m.state]||m.state} · {m.attempts} attempt(s)</p>)}</div>}
  {i.state==="verified"&&i.reference&&<a href={"/api/v3/renewal-receipt?reference="+encodeURIComponent(i.reference)}>Download sandbox receipt (PDF)</a>}
  {!finance&&["outstanding","ready","failed","abandoned"].includes(i.state)&&<form action={renewalAction}><input type="hidden" name="op" value="reserve"/><input type="hidden" name="invoice" value={i.id}/><PendingButton className="nw-primary" pendingLabel="Opening Paystack…">Pay annual subscription (test)</PendingButton></form>}
- {!finance&&i.reference&&i.state!=="verified"&&<form action={renewalAction}><input type="hidden" name="op" value="verify"/><input type="hidden" name="invoice" value={i.id}/><input type="hidden" name="reference" value={i.reference}/><PendingButton className="nw-secondary" pendingLabel="Checking…">Check transaction status</PendingButton></form>}</article>)}</section>;
+ {!finance&&i.reference&&<form action={renewalAction}><input type="hidden" name="op" value="verify"/><input type="hidden" name="invoice" value={i.id}/><input type="hidden" name="reference" value={i.reference}/><PendingButton className="nw-secondary" pendingLabel="Checking…">Check transaction status</PendingButton></form>}</article>)}</section>;
 }
