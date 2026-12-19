@@ -1,3 +1,4 @@
+import {V3RenewalRelease} from "./v3-renewal-policy";
 import {V3Renewals} from "./v3-renewals";
 import {Feedback} from "./v3-feedback";
 import {revisedEnabled,revisedRequest} from "@/lib/v3-isolated";
@@ -37,7 +38,7 @@ type Report={id:string;calculation:Record<string,unknown>;recorded_at:string};
 const root="/account?workspace=revised",link=(id:string)=>root+"&case="+encodeURIComponent(id);
 const hidden=(c:Case)=><><input type="hidden" name="case_id" value={c.id}/><input type="hidden" name="revision" value={c.revision}/></>;
 function RoleNav({role,view,office,section}:{role:string;view?:string;office?:string;section?:string}){
- if(["admin","auditor"].includes(role))return <AdminNav section={view==="notices"?"":section||"overview"}/>;
+ if(["admin","auditor"].includes(role))return <><AdminNav section={view==="notices"?"":section||"overview"}/>{role==="admin"&&<a href={root+"&view=renewal-release"}>Financial release controls</a>}</>;
  const items:{label:string;url:string;active:boolean}[]=[];
  const add=(label:string,url:string,active:boolean)=>items.push({label,url,active});
  if(role==="officer"||role==="reviewer"){
@@ -61,10 +62,11 @@ export async function V3Workspace({email,caseId,result,view,office,section,searc
  if(!revisedEnabled())return <V3Shell email={email} heading="Membership workspace"><section className="nw-card"><h2>Workspace unavailable</h2><p>Please sign in with an authorised account.</p></section></V3Shell>;
  const data=await revisedRequest("catalog");
  if(!data)return <V3Shell email={email} heading="Membership workspace"><section className="nw-card"><h2>Workspace unavailable</h2><p>Contact the Secretariat to confirm your account access.</p></section></V3Shell>;
+ if(view==="renewal-release"&&data.role==="admin")return <V3Shell email={email} heading="Financial release controls" nav={<RoleNav role={data.role} view={view}/>}><V3RenewalRelease admin result={result}/></V3Shell>;
  if(view==="renewals"||view==="renewal-finance")return <V3Shell email={email} heading={view==="renewal-finance"?"Subscription reconciliation":"Annual subscriptions"} nav={<RoleNav role={data.role} view={view}/>}><V3Renewals finance={view==="renewal-finance"} result={result}/></V3Shell>;
  if(view==="honorary-endorsements"&&["nominator","sponsor"].includes(data.role))return <V3Shell email={email} heading="Honorary nomination endorsements" nav={<RoleNav role={data.role} view={view}/>}><HonoraryEndorsementQueue caseId={caseId}/></V3Shell>;
  if(view==="notices")return <V3Shell email={email} heading="Notifications" nav={<RoleNav role={data.role} view={view}/>}><V3Notices role={data.role} filter={section}/></V3Shell>;
- if(["admin","auditor"].includes(data.role))return <V3Shell email={email} heading={data.role==="admin"?"Administration Control Centre":"Audit Control Centre"} nav={<AdminNav section={section||"overview"}/>}>{result&&<Feedback code={result}/>}<V3Admin section={section||"overview"} caseId={caseId} search={search} page={adminPage} readOnly={data.role==="auditor"}/></V3Shell>;
+ if(["admin","auditor"].includes(data.role))return <V3Shell email={email} heading={data.role==="admin"?"Administration Control Centre":"Audit Control Centre"} nav={<RoleNav role={data.role} section={section||"overview"}/> }>{result&&<Feedback code={result}/>}<V3Admin section={section||"overview"} caseId={caseId} search={search} page={adminPage} readOnly={data.role==="auditor"}/></V3Shell>;
  if(["officer","reviewer"].includes(data.role)&&view==="calculator")return <V3Shell email={email} heading="CM3 sea-service calculator" nav={<RoleNav role={data.role} view={view}/>}><CM3Calculator/></V3Shell>;
  if(["officer","reviewer"].includes(data.role)&&view==="certificates")return <V3Shell email={email} heading="Digital certificate operations" nav={<RoleNav role={data.role} view={view} office={office}/>}>{result&&<Feedback code={result}/>}<V3Certificates caseId={caseId} office={office}/>{!caseId&&<CertificateGallery/>}</V3Shell>;
  if(data.role==="officer"||(data.role==="reviewer"&&view==="institutional"))return <V3Shell email={email} heading="Institutional operations" nav={<RoleNav role={data.role} view={view}/>}>{result&&<Feedback code={result}/>}<InstitutionalWorkspace caseId={caseId} office={office}/></V3Shell>;

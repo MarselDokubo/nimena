@@ -13,7 +13,7 @@ export function receiptPDF(r:Receipt):Uint8Array{
  const text=(x:number,y:number,size:number,value:unknown,bold=false,color=navy)=>{stream+=color+" rg BT /"+(bold?"F2":"F1")+" "+size+" Tf 1 0 0 1 "+x+" "+y+" Tm ("+safe(value)+") Tj ET\n";};
  const wrap=(v:unknown,n:number)=>{const lines:string[]=[];let rest=clean(v).trim();while(rest.length>n){let i=rest.lastIndexOf(" ",n);if(i<1)i=n;lines.push(rest.slice(0,i));rest=rest.slice(i).trim();}if(rest)lines.push(rest);return lines;};
  const field=(x:number,y:number,label:string,value:unknown,width=48)=>{text(x,y,8.5,label.toUpperCase(),true,gray);const lines=wrap(value,width);lines.slice(0,3).forEach((s,i)=>text(x,y-17-i*13,10.5,s+(i===2&&lines.length>3?"...":"")));};
- const amount="NGN "+(r.amount_kobo/100).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
+ const amount=(r.currency==="USD"?"USD":"NGN")+" "+(r.amount_kobo/100).toLocaleString("en-NG",{minimumFractionDigits:2,maximumFractionDigits:2});
  const grade=r.grade==="honorary"?"Honorary Fellow":r.grade.charAt(0).toUpperCase()+r.grade.slice(1);
  rect(0,833,595,9,navy);rect(0,830,595,3,gold);
  stream+="q 58 0 0 60.19 42 747 cm /Logo Do Q\n";
