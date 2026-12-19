@@ -1,3 +1,4 @@
+import {createPrivateKey,createPublicKey} from "node:crypto";
 import {NextResponse} from "next/server";
 import {certificateSpecimenPDF} from "@/lib/v2-certificate-specimen";
 import {digest,testSign,verifyTestArtifact} from "@/lib/v3-test-certificate-crypto";
@@ -5,6 +6,12 @@ export const runtime="nodejs";
 export const maxDuration=30;
 const uuid=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const fail=(status=403)=>NextResponse.json({state:"unavailable"},{status,headers:{"Cache-Control":"no-store"}});
+// Availability only; never expose keys, case data or signer identity.
+export async function GET(){
+ let ready=process.env.VERCEL_ENV==="production"&&process.env.NIMENA_V3_TEST_CERTIFICATE_ENABLED==="true"&&process.env.NEXT_PUBLIC_SUPABASE_URL==="https://ofsnlymotwxncsedxdbg.supabase.co"&&!!process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY&&!!process.env.SUPABASE_SECRET_KEY&&!!process.env.NIMENA_V3_TEST_CERTIFICATE_PRIVATE_KEY_B64&&!!process.env.NIMENA_V3_TEST_CERTIFICATE_PUBLIC_KEY_B64;
+ if(ready){try{const priv=createPrivateKey(Buffer.from(process.env.NIMENA_V3_TEST_CERTIFICATE_PRIVATE_KEY_B64!,"base64").toString("utf8")),pub=createPublicKey(Buffer.from(process.env.NIMENA_V3_TEST_CERTIFICATE_PUBLIC_KEY_B64!,"base64").toString("utf8"));ready=priv.asymmetricKeyType==="ed25519"&&pub.asymmetricKeyType==="ed25519"&&createPublicKey(priv).export({type:"spki",format:"der"}).equals(pub.export({type:"spki",format:"der"}));}catch{ready=false;}}
+ return NextResponse.json({state:ready?"available":"unavailable",scope:"evaluation-specimens"},{status:ready?200:503,headers:{"Cache-Control":"no-store"}});
+}
 export async function POST(req:Request){
  const url=process.env.NEXT_PUBLIC_SUPABASE_URL,pub=process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY,secret=process.env.SUPABASE_SECRET_KEY,privateKey=process.env.NIMENA_V3_TEST_CERTIFICATE_PRIVATE_KEY_B64,publicKey=process.env.NIMENA_V3_TEST_CERTIFICATE_PUBLIC_KEY_B64;
  if(process.env.VERCEL_ENV!=="production"||process.env.NIMENA_V3_TEST_CERTIFICATE_ENABLED!=="true"||url!=="https://ofsnlymotwxncsedxdbg.supabase.co"||!pub||!secret||!privateKey||!publicKey)return fail(503);
@@ -18,7 +25,7 @@ export async function POST(req:Request){
  let output:Record<string,unknown>;
  if(b.operation==="render"){
  const s=packet.snapshot;if(s?.test_only!==true||typeof s.name!=="string"||typeof s.grade!=="string"||typeof s.membership_number!=="string"||s.name.length>110||/[^\x20-\x7e]/.test(s.name))return fail(409);
- const bytes=certificateSpecimenPDF({name:s.name,grade:s.grade,reference:s.membership_number+" / version "+packet.version});
+ const bytes=certificateSpecimenPDF({name:s.name,grade:s.grade,reference:s.membership_number+" / version "+packet.version,evaluationEndorsement:true});
  output={ticket:packet.ticket,pdf_base64:Buffer.from(bytes).toString("base64"),digest:digest(bytes)};
  }else{
  if(typeof packet.pdf_base64!=="string"||packet.pdf_base64.length>1000000||packet.digest!==b.digest||b.reviewed_exact!=="yes")return fail();

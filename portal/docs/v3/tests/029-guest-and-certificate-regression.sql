@@ -47,6 +47,8 @@ begin
  if nimena_v3_config.payment_test_record(ref,'990001',450001,'NGN','test','success',email,now()) then raise exception 'Wrong amount accepted';end if;
  if nimena_v3_config.payment_test_record(ref,'990001',450000,'NGN','live','success',email,now()) then raise exception 'Live domain accepted';end if;
  if not nimena_v3_config.payment_test_record(ref,'990001',450000,'NGN','test','success',email,now()) then raise exception 'Guest settlement rejected';end if;
+ if not nimena_v3_config.payment_test_record(ref,'990001',450000,'NGN','test','success',email,now()) then raise exception 'Duplicate success not idempotent';end if;
+ if (select count(*) from nimena_v3_config.guest_payment_events where reference=ref and event='success')<>1 then raise exception 'Duplicate payment audit event';end if;
  if nimena_v3_config.test_paid_total(cid,1,'A003')<>450000 or nimena_v3_config.payment_test_clear(cid) then raise exception 'Partial support cleared full fee';end if;
  r:=nimena_v3_config.guest_payment('receipt',params||jsonb_build_object('reference',ref));
  if (r->>'amount_kobo')::bigint is distinct from 450000::bigint then raise exception 'Guest receipt wrong';end if;
