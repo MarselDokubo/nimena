@@ -33,6 +33,7 @@ begin
  if nimena_v3_config.generate_renewal_tests(yr,u)<>1 or nimena_v3_config.generate_renewal_tests(yr,u)<>0 then raise exception 'Renewal uniqueness';end if;
  select id,amount_minor,currency,charge_code into strict i,a,cur,code from nimena_v3_config.renewal_test_invoices where user_id=u and period_start=yr;
  if a<>spec.amount or cur<>spec.currency or code<>spec.charge then raise exception 'Wrong special rate: %',spec.charge;end if;
+ if nimena_v3_config.generate_renewal_tests((yr+interval '1 year')::date,u)<>0 then raise exception 'Prior special classification silently reset';end if;
  if (select grade from nimena_v3_config.test_register where user_id=u)<>spec.grade then raise exception 'Grade changed';end if;
  perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated','aal','aal1')::text,true);
  if public.v3_renewal_policy_test('request_classification',jsonb_build_object('category','domestic','evidence_reference','Late request'))->>'state' is distinct from 'invoice_exists' then raise exception 'Invoice mutation not blocked';end if;
