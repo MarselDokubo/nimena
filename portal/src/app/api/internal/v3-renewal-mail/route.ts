@@ -17,7 +17,7 @@ export async function POST(request:Request){
   let provider:string|null=null,error:string|null=null;
   try{
    const paid=j.kind==="payment_verified",initial=j.kind==="invoice";
-   const amount=new Intl.NumberFormat("en-NG",{style:"currency",currency:"NGN"}).format(j.amount_minor/100);
+   const amount=new Intl.NumberFormat("en-NG",{style:"currency",currency:j.currency}).format(j.amount_minor/100);
    const subject=paid?"NIMENA — Test subscription payment verified":initial?"NIMENA — Test annual subscription invoice":"NIMENA — Test annual subscription reminder";
    const intro=paid?"Your sandbox annual subscription payment has been verified. Download your evaluation receipt in the portal.":initial?"Your annual subscription evaluation invoice is available.":"Your annual subscription evaluation invoice remains outstanding. If you recently paid, check its current status before retrying.";
    const link="https://nimena-membership-portal-git-stag-f78517-marseldokubos-projects.vercel.app/account?workspace=revised&view=renewals";
