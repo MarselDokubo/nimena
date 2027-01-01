@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {generateKeyPairSync} from 'node:crypto';
+import {digest,testSign,verifyTestArtifact} from '../src/lib/v3-test-certificate-crypto.ts';
+const keys=()=>generateKeyPairSync('ed25519',{privateKeyEncoding:{type:'pkcs8',format:'pem'},publicKeyEncoding:{type:'spki',format:'pem'}});
+const k=keys(),other=keys(),pdf=Buffer.from('%PDF-1.4\nFictional NIMENA test specimen\n%%EOF');
+const c={draft_id:'draft-test',case_id:'case-test',revision:3,version:2,actor:'chair-test',issued_at:'2026-12-17T12:00:00.123Z',digest:digest(pdf)};
+const p=testSign(pdf,c,k.privateKey),expected={draft_id:c.draft_id,case_id:c.case_id,version:c.version,case_revision:c.revision,sha256:c.digest,signer_id:c.actor,key_id:p.key_id,endorsed_at:c.issued_at};
+const valid=(data=pdf,manifest=p.manifest,signature=p.signature,key=k.publicKey,e=expected)=>verifyTestArtifact(data,manifest,signature,key,e);
+let n=0;const check=(label,fn)=>{fn();n++;console.log('PASS',label);};
+check('valid exact PDF',()=>assert.equal(valid(),true));
+check('altered PDF',()=>assert.equal(valid(Buffer.concat([pdf,Buffer.from('x')])),false));
+check('altered manifest',()=>assert.equal(valid(pdf,p.manifest.replace('chair-test','other')),false));
+check('altered signature',()=>assert.equal(valid(pdf,p.manifest,Buffer.alloc(64,1).toString('base64')),false));
+check('wrong public key',()=>assert.equal(valid(pdf,p.manifest,p.signature,other.publicKey),false));
+for(const [field,value] of Object.entries({draft_id:'other',case_id:'other',version:3,case_revision:4,signer_id:'other',key_id:'0'.repeat(64),endorsed_at:'2026-12-17T12:00:01Z'}))check('wrong '+field,()=>assert.equal(valid(pdf,p.manifest,p.signature,k.publicKey,{...expected,[field]:value}),false));
+check('malformed manifest',()=>assert.equal(valid(pdf,'{'),false));
+check('signing refuses changed PDF',()=>assert.throws(()=>testSign(Buffer.from('different'),c,k.privateKey)));
+console.log(n+'/'+n+' checks passed');

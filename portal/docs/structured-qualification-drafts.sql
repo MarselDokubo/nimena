@@ -1,0 +1,3 @@
+alter table public.application_drafts add column qualification_records jsonb not null default '[]'::jsonb;
+alter table public.application_drafts add constraint qualification_records_array check (jsonb_typeof(qualification_records)='array' and jsonb_array_length(qualification_records)<=30 and octet_length(qualification_records::text)<=40000);
+grant insert(qualification_records),update(qualification_records) on public.application_drafts to authenticated;

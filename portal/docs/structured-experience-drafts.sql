@@ -1,0 +1,3 @@
+alter table public.application_drafts add column experience_records jsonb not null default '[]'::jsonb;
+alter table public.application_drafts add constraint experience_records_array check (jsonb_typeof(experience_records)='array' and jsonb_array_length(experience_records)<=30 and octet_length(experience_records::text)<=150000);
+grant insert(experience_records),update(experience_records) on public.application_drafts to authenticated;

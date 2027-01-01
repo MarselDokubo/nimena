@@ -1,0 +1,6 @@
+# Consolidated source for stakeholder evaluation — 2027-01-01
+- Source: latest V3 evaluation 77e4803e0a7e94ff27a96176a2b2597fbb2f5c33; service branch 3fefca615fd768adfc64eb921c859b617cc5bdf3; public main 4bc943741cff2f5340a196ccaca44093104c8537.
+- Preserve main's existing changed public-site files exactly; retain nonconflicting additions from the V3 branch. All portal code derives from the evaluation branch plus missing production renewal adapters and expiring share route. Merge retains all three histories.
+- This is a source consolidation, not operational release approval. Vercel production remains on feature/membership-portal-production. The protected evaluation branch uses the approved preview-specific auth configuration and shared, isolated V3 schema; no real collections or official membership rights are enabled. Do not promote the preview or copy production secrets into previews.
+- No database migrations reapplied. Existing-member migration awaits supplied membership workbook. Provider sandbox checkout, authenticated end-to-end journeys, official acceptance, real financial commencement and external credential checks remain separate gates.
+- Run the existing CI checks and confirm protected preview READY before advancing main. Preserve rollback refs.

@@ -1,0 +1,227 @@
+@import url("https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;600;700;800;900&display=swap");
+.nj-home{--nj-navy:#082957;--nj-orange:#f76520;--nj-ink:#152e4d;--nj-muted:#607187;--nj-border:#e4e9ee;color:var(--nj-ink);background:#fff;font-family:"DM Sans",Arial,sans-serif}
+.nj-home *{box-sizing:border-box}.nj-home a{text-decoration:none}.nj-home .nj-container{width:min(1240px,calc(100% - 64px));margin-inline:auto}.nj-home h1,.nj-home h2,.nj-home h3{font-family:"Libre Baskerville",Georgia,serif;text-transform:none;letter-spacing:-.045em;color:var(--nj-navy)}.nj-home h2{font-size:clamp(2rem,3.4vw,3.5rem);line-height:1.2;font-weight:400;margin:10px 0 0}.nj-home h3{font-weight:400}.nj-eyebrow{display:inline-flex;align-items:center;gap:10px;text-transform:uppercase;letter-spacing:.13em;color:#c84a14;font-family:"DM Sans",Arial,sans-serif;font-weight:700;font-size:.72rem}.nj-eyebrow:before{content:"";background:var(--nj-orange);width:23px;height:2px}.nj-hero{position:relative;min-height:600px;display:flex;align-items:center;overflow:hidden;background:#dfeaf0}.nj-hero__image{position:absolute;inset:0;background-image:linear-gradient(90deg,rgba(248,251,253,.97) 0%,rgba(248,251,253,.91) 29%,rgba(248,251,253,.15) 66%,rgba(0,25,47,.11) 100%),url("/media/journals-hero.webp");background-size:cover;background-position:center}.nj-hero__inner{position:relative;min-height:600px;display:flex;align-items:center}.nj-hero__content{max-width:655px;padding:64px 0 78px}.nj-home .nj-hero h1{margin:24px 0 18px;max-width:650px;font-size:clamp(2.7rem,4.7vw,5.15rem);line-height:1.12;font-weight:400}.nj-hero h1 em{font-style:normal;color:#164671}.nj-hero__content>p{max-width:520px;font-size:1.05rem;line-height:1.8;color:#254364}.nj-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:30px}.nj-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:48px;padding:12px 20px;font-size:.76rem;font-weight:700;text-transform:uppercase;letter-spacing:.02em;transition:transform .18s,background .18s}.nj-btn:hover{transform:translateY(-2px)}.nj-btn--orange{background:var(--nj-orange);color:#fff!important}.nj-btn--orange:hover{background:#d94c0e}.nj-btn--outline{background:rgba(255,255,255,.88);border:1px solid #8097aa;color:var(--nj-navy)!important}.nj-hero__signature{position:absolute;bottom:22px;right:0;text-align:right;color:#1f4365;font-size:.65rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase}.nj-statbar{border-bottom:1px solid var(--nj-border);background:#fff}.nj-statbar__grid{display:grid;grid-template-columns:repeat(4,1fr);padding-block:25px}.nj-statbar__grid>div{display:flex;gap:15px;align-items:center;padding:4px 20px;border-right:1px solid var(--nj-border)}.nj-statbar__grid>div:first-child{padding-left:0}.nj-statbar__grid>div:last-child{border:0}.nj-statbar strong{font-size:1.65rem;line-height:1;color:var(--nj-navy)}.nj-statbar span{display:grid;gap:3px;font-weight:700;font-size:.8rem}.nj-statbar small{font-size:.69rem;font-weight:400;color:var(--nj-muted)}.nj-section{padding-block:90px}.nj-section--mist{background:#f5f7f9}.nj-heading{display:flex;align-items:end;justify-content:space-between;gap:34px;margin-bottom:35px}.nj-heading>div{max-width:750px}.nj-heading>p{max-width:310px;margin:0 0 5px;color:var(--nj-muted);font-size:.9rem;line-height:1.7}.nj-heading>p a{display:block;color:var(--nj-navy);font-weight:700;margin-top:10px}.nj-journals{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px}.nj-journal{display:grid;grid-template-columns:35% 65%;min-width:0;background:#fff;border:1px solid var(--nj-border);box-shadow:0 14px 32px rgba(15,48,85,.045)}.nj-journal__visual{min-height:485px;background-size:cover;background-position:center}.nj-journal__visual--1{background-image:url("/media/journals-hero.webp")}.nj-journal__visual--2{background-image:url("https://images.unsplash.com/photo-1466611653911-95081537e5b7?auto=format&fit=crop&w=900&q=85")}.nj-journal__body{display:flex;flex-direction:column;min-width:0;padding:31px 28px}.nj-journal__index{color:var(--nj-navy);font-size:.75rem;letter-spacing:.12em;font-weight:700}.nj-journal__index b{color:var(--nj-orange);margin-right:12px}.nj-home .nj-journal h3{font-size:clamp(1.32rem,1.7vw,1.9rem);line-height:1.35;margin:24px 0 13px}.nj-journal__body>p{color:var(--nj-muted);font-size:.83rem;line-height:1.7;margin:0 0 15px}.nj-journal ul{padding:0;list-style:none;margin:0 0 22px}.nj-journal li{font-size:.73rem;padding:8px 0 8px 13px;border-bottom:1px solid var(--nj-border);position:relative}.nj-journal li:before{content:"";position:absolute;left:0;top:15px;width:4px;height:4px;background:var(--nj-orange)}.nj-journal__links{display:flex;flex-wrap:wrap;align-items:center;gap:13px;margin-top:auto}.nj-journal__links>a:not(.nj-btn){font-size:.69rem;font-weight:700;color:var(--nj-navy)}.nj-journal__links .nj-btn{min-height:38px;padding:9px 12px;font-size:.67rem}.nj-articles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}.nj-article{display:flex;flex-direction:column;padding:12px;background:#fff;border:1px solid var(--nj-border);min-width:0}.nj-article__labels{display:flex;align-items:center;gap:8px;margin:2px 0 10px;font-size:.63rem}.nj-article__labels strong{color:#d34b13;letter-spacing:.07em}.nj-article__labels span{background:#f0f3f7;padding:3px 5px;color:#516681}.nj-article__image{display:block;height:155px;background-color:#d9e5ec;background-position:center;background-size:cover}.nj-home .nj-article h3{font-size:1rem;line-height:1.45;margin:17px 0 9px;letter-spacing:-.025em}.nj-article>p{color:var(--nj-muted);font-size:.72rem;line-height:1.5;margin:0 0 25px}.nj-article__bottom{margin-top:auto;border-top:1px solid var(--nj-border);padding:12px 0 2px;display:flex;justify-content:space-between;gap:6px;font-size:.66rem;color:var(--nj-muted)}.nj-article__bottom a{font-weight:700;color:var(--nj-navy)}.nj-disclaimer{color:#748394;font-size:.72rem;margin:18px 0 0}.nj-stages{display:grid;grid-template-columns:repeat(5,1fr);list-style:none;padding:0;margin:34px 0 0;gap:0}.nj-stages li{padding:24px 22px;border-left:1px solid var(--nj-border);min-height:175px}.nj-stages li:last-child{border-right:1px solid var(--nj-border)}.nj-stages li>span{color:var(--nj-orange);font-weight:700;font-size:.8rem}.nj-stages strong{display:block;color:var(--nj-navy);margin:18px 0 6px;font-size:.93rem}.nj-stages p{font-size:.77rem;color:var(--nj-muted);line-height:1.65;margin:0}.nj-section--ecosystem{background:#f8fafb}.nj-services{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}.nj-services>a{position:relative;display:flex;min-height:210px;flex-direction:column;padding:28px;background:#fff;border:1px solid var(--nj-border);transition:box-shadow .2s,transform .2s}.nj-services>a:hover{box-shadow:0 15px 30px rgba(8,41,87,.09);transform:translateY(-3px)}.nj-services__number{font-size:.7rem;color:#cf4d16;text-transform:uppercase;letter-spacing:.12em;font-weight:700}.nj-services h3{font-size:1.47rem;margin:24px 0 7px}.nj-services p{font-size:.82rem;color:var(--nj-muted);line-height:1.6;margin:0 0 15px}.nj-services b{margin-top:auto;font-size:.75rem;color:var(--nj-navy)}.nj-cta{padding:50px 0;background:var(--nj-navy);color:#fff}.nj-cta__inner{display:flex;align-items:center;justify-content:space-between;gap:40px}.nj-cta .nj-eyebrow{color:#ffb88d}.nj-cta h2{color:#fff;max-width:780px;font-size:clamp(1.7rem,2.6vw,2.85rem);margin:10px 0 0}.nj-cta .nj-btn{flex:none}
+@media(max-width:1100px){.nj-journals{grid-template-columns:1fr}.nj-journal{grid-template-columns:32% 68%}.nj-journal__visual{min-height:350px}.nj-articles{grid-template-columns:repeat(2,1fr)}.nj-hero{min-height:530px}.nj-hero__inner{min-height:530px}}
+@media(max-width:700px){.nj-home .nj-container{width:min(100% - 36px,1240px)}.nj-hero,.nj-hero__inner{min-height:620px}.nj-hero__image{background-image:linear-gradient(90deg,rgba(248,251,253,.96),rgba(248,251,253,.74)),url("/media/journals-hero.webp");background-position:60% center}.nj-hero__content{padding:45px 0 95px}.nj-home .nj-hero h1{font-size:clamp(2.5rem,10vw,4.3rem)}.nj-hero__signature{right:auto;left:0;text-align:left;max-width:270px}.nj-statbar__grid{grid-template-columns:repeat(2,1fr);gap:18px}.nj-statbar__grid>div{padding:12px!important;border-right:0;border-bottom:1px solid var(--nj-border)}.nj-statbar strong{font-size:1.35rem}.nj-section{padding-block:56px}.nj-heading{display:block}.nj-heading>p{margin-top:15px}.nj-journal{grid-template-columns:1fr}.nj-journal__visual{min-height:225px}.nj-journal__body{padding:24px}.nj-articles{grid-template-columns:1fr}.nj-article__image{height:220px}.nj-stages{grid-template-columns:1fr}.nj-stages li{min-height:0;border-right:1px solid var(--nj-border);border-bottom:1px solid var(--nj-border);padding:16px}.nj-stages strong{margin:6px 0}.nj-services{grid-template-columns:1fr}.nj-services>a{min-height:170px}.nj-cta__inner{display:block}.nj-cta .nj-btn{margin-top:25px}}
+
+/* Align journal typography and photographic hero with the live NIMENA website. */
+.nj-home{font-family:"Roboto",Arial,Helvetica,sans-serif}
+.nj-home h1,.nj-home h2,.nj-home h3{font-family:"Roboto",Arial,Helvetica,sans-serif!important;font-weight:900!important;letter-spacing:-.035em;text-transform:uppercase;line-height:1.08}
+.nj-home .nj-hero h1{font-size:clamp(2.7rem,5vw,5.5rem);line-height:1.03;max-width:740px;color:#fff;text-shadow:0 3px 18px rgba(0,14,38,.24)}
+.nj-home .nj-hero h1 em{color:#fff;font-style:normal}
+.nj-hero{background:#082957}
+.nj-hero__image{background-image:linear-gradient(90deg,rgba(0,22,51,.72) 0%,rgba(0,22,51,.48) 39%,rgba(0,22,51,.10) 78%),url("/media/journals-hero.webp");background-position:center;background-size:cover}
+.nj-hero__content>p{color:#fff;text-shadow:0 2px 12px rgba(0,17,40,.38);font-weight:500}
+.nj-hero .nj-eyebrow{color:#fff}
+.nj-hero__signature{color:#fff;text-shadow:0 2px 8px rgba(0,0,0,.6)}
+.nj-home h2{font-size:clamp(1.85rem,3vw,3.05rem)}
+.nj-home .nj-journal h3{font-size:clamp(1.2rem,1.65vw,1.8rem);line-height:1.14}
+.nj-home .nj-article h3{font-size:.96rem;line-height:1.3}
+.nj-home .nj-services h3{font-size:1.4rem}
+.nj-home .nj-cta h2{color:#fff}
+@media(max-width:700px){
+.nj-hero__image{background-image:linear-gradient(90deg,rgba(0,22,51,.76),rgba(0,22,51,.38)),url("/media/journals-hero.webp");background-position:60% center}
+.nj-home .nj-hero h1{font-size:clamp(2.4rem,10vw,4.2rem)}
+}
+
+/* NIMENA editorial polish: nuanced hierarchy, tactile surfaces, and considered details. */
+.nj-home{--nj-muted:#526881;--nj-border:#dee6ee;--nj-orange:#f56520;background:#fff;font-family:"Roboto",Arial,sans-serif}
+.nj-home .nj-container{width:min(1320px,calc(100% - 80px))}
+.nj-home h2{font-weight:800!important;font-size:clamp(2rem,3.3vw,3.35rem);letter-spacing:-.05em;line-height:1.12}
+.nj-home .nj-hero h1{font-weight:900!important;font-size:clamp(3rem,5.1vw,5.7rem);letter-spacing:-.06em;max-width:720px}
+.nj-home .nj-journal h3{font-size:clamp(1.35rem,1.7vw,1.9rem);font-weight:800!important;letter-spacing:-.035em;line-height:1.2}
+.nj-home .nj-article h3{font-size:1.03rem;line-height:1.37;font-weight:750!important;letter-spacing:-.025em}
+.nj-home .nj-services h3{font-size:1.45rem;font-weight:800!important}
+.nj-home .nj-eyebrow{font-family:"Roboto",Arial,sans-serif;letter-spacing:.2em;font-size:.69rem}
+.nj-hero__content>p{font-size:1.05rem;line-height:1.82;max-width:540px}
+.nj-hero__image{background-image:linear-gradient(90deg,rgba(3,28,62,.77),rgba(3,28,62,.46) 41%,rgba(3,28,62,.07) 76%),url("/media/journals-hero.webp")}
+.nj-hero__inner:before{content:"";position:absolute;inset:0 auto 0 -32px;width:1px;background:rgba(255,255,255,.22);pointer-events:none}
+.nj-home .nj-btn{border-radius:3px;min-height:49px;box-shadow:0 7px 18px rgba(9,35,75,.09);letter-spacing:.05em}
+.nj-home .nj-btn--orange{background:linear-gradient(115deg,#fa6c29,#eb5418)}
+.nj-home .nj-btn--orange:hover{background:#dd4b11;box-shadow:0 12px 28px rgba(233,87,30,.2)}
+.nj-section{padding-block:100px}
+.nj-heading{margin-bottom:42px;align-items:end}
+.nj-heading>p{font-size:.94rem;line-height:1.75;max-width:350px}
+.nj-heading h2{max-width:790px}
+.nj-statbar__grid{padding-block:32px}
+.nj-statbar__grid>div{gap:13px}
+.nj-statbar strong{font-size:1.65rem;letter-spacing:-.06em}
+.nj-statbar span{font-size:.85rem;line-height:1.3}
+.nj-statbar small{margin-top:4px}
+.nj-stat-icon{display:flex!important;align-items:center;justify-content:center;flex:none;width:40px;height:40px;border-radius:50%;background:#f1f5f9;color:#d65b2d;font-size:1.25rem!important;font-weight:400!important}
+.nj-journals{gap:25px}
+.nj-journal{position:relative;border:1px solid #e2e7ed;overflow:hidden;box-shadow:0 20px 48px rgba(15,44,78,.065);transition:transform .3s,box-shadow .3s}
+.nj-journal:hover{transform:translateY(-5px);box-shadow:0 30px 55px rgba(15,44,78,.12)}
+.nj-journal__visual{transition:transform .5s;filter:saturate(.98)}
+.nj-journal:hover .nj-journal__visual{transform:scale(1.025)}
+.nj-journal__body{position:relative;z-index:1;background:#fff;padding:37px 30px}
+.nj-decorative-symbol{position:absolute;right:20px;top:4px;font-size:5.6rem;color:#eff3f6;font-weight:400;line-height:1;pointer-events:none}
+.nj-journal__index{position:relative;z-index:1}
+.nj-journal__body>p{font-size:.86rem;line-height:1.76}
+.nj-journal li{font-size:.75rem;line-height:1.45;padding-block:10px}
+.nj-journal__links{padding-top:15px}
+.nj-article{padding:15px;border-color:#e5e9ef;box-shadow:0 8px 25px rgba(12,48,82,.04);transition:transform .25s,box-shadow .25s}
+.nj-article:hover{transform:translateY(-5px);box-shadow:0 18px 30px rgba(12,48,82,.1)}
+.nj-article__image{height:188px;transition:filter .2s;filter:saturate(1.04)}
+.nj-article__labels{margin-block:3px 13px;letter-spacing:.02em}
+.nj-article h3 a:hover,.nj-article__bottom a:hover,.nj-journal__links a:hover{color:#e75b22}
+.nj-article>p{font-size:.77rem;line-height:1.65}
+.nj-article__bottom{padding-top:15px}
+.nj-section--mist{background:linear-gradient(180deg,#f8fafc,#f0f4f8)}
+.nj-process{position:relative}
+.nj-stages{gap:12px}
+.nj-stages li{position:relative;min-height:205px;border:1px solid #e5eaf0!important;background:linear-gradient(160deg,#fff,#f9fbfd);padding:28px 23px;transition:transform .2s}
+.nj-stages li:hover{transform:translateY(-3px)}
+.nj-stages li>span{display:flex;align-items:center;justify-content:center;width:42px;height:42px;border:1px solid #f0d5c7;border-radius:50%;background:#fff6f0;color:#df5b20;font-size:.9rem}
+.nj-stages li strong{font-size:1.05rem;margin-top:19px}
+.nj-stages li p{font-size:.82rem;line-height:1.7}
+.nj-services>a{min-height:270px;border:1px solid #e3eaf0;background:linear-gradient(155deg,#fff 60%,#f2f7fa);padding:28px 30px}
+.nj-services__icon{display:inline-flex;align-items:center;justify-content:center;width:50px;height:50px;background:#eff5f9;border:1px solid #dfeaf0;color:#0c4371;margin-bottom:19px}
+.nj-services__icon svg{height:23px;width:23px}
+.nj-services__number{font-size:.7rem}
+.nj-services h3{margin-top:12px}
+.nj-services b{color:#d75c26;text-transform:uppercase;font-size:.72rem;letter-spacing:.04em}
+.nj-cta{background:radial-gradient(ellipse at 93% 50%,#174878 0%,#082957 58%,#041d3c 100%);padding-block:58px}
+.nj-cta h2{font-weight:800!important;line-height:1.13}
+@media(max-width:1100px){.nj-home .nj-container{width:min(100% - 48px,1320px)}.nj-journals{gap:18px}.nj-stages{gap:7px}.nj-stages li{padding:18px 14px}}
+@media(max-width:700px){.nj-home .nj-container{width:calc(100% - 36px)}.nj-hero__image{background-image:linear-gradient(90deg,rgba(3,28,62,.81),rgba(3,28,62,.4)),url("/media/journals-hero.webp")}.nj-section{padding-block:62px}.nj-heading{margin-bottom:26px}.nj-statbar__grid>div{flex-wrap:wrap}.nj-journal__body{padding:25px}.nj-article__image{height:210px}.nj-stages{gap:8px}.nj-stages li{min-height:0;padding:20px}.nj-services>a{min-height:230px}}
+
+/* Single solid brand navy for the call-for-papers panel and entire footer. */
+.nj-home .nj-cta,
+.journal-site .journal-footer {
+  background: #061a37 !important;
+  background-image: none !important;
+}
+.journal-site .journal-footer::before,
+.journal-site .journal-footer::after,
+.nj-home .nj-cta::before,
+.nj-home .nj-cta::after { background-image: none !important; }
+
+/* Readability pass — comfortable desktop text across the journal landing page. */
+.nj-home{font-size:16px;line-height:1.65}
+.nj-home .nj-heading>p{font-size:1.04rem;line-height:1.75;max-width:370px}
+.nj-home .nj-hero__content>p{font-size:1.13rem;line-height:1.8;max-width:585px}
+.nj-home .nj-statbar span{font-size:.96rem}
+.nj-home .nj-statbar small{font-size:.82rem;line-height:1.5}
+.nj-home .nj-eyebrow{font-size:.76rem}
+.nj-home .nj-journal__index{font-size:.83rem}
+.nj-home .nj-journal__body>p{font-size:.99rem;line-height:1.75}
+.nj-home .nj-journal li{font-size:.9rem;line-height:1.5}
+.nj-home .nj-journal__links>a:not(.nj-btn){font-size:.81rem}
+.nj-home .nj-article__labels{font-size:.75rem}
+.nj-home .nj-article h3{font-size:1.08rem;line-height:1.42}
+.nj-home .nj-article>p{font-size:.9rem}
+.nj-home .nj-article__bottom{font-size:.83rem}
+.nj-home .nj-disclaimer{font-size:.83rem;line-height:1.6}
+.nj-home .nj-stages li strong{font-size:1.12rem}
+.nj-home .nj-stages li p{font-size:.98rem;line-height:1.65}
+.nj-home .nj-services__number{font-size:.78rem}
+.nj-home .nj-services p{font-size:1rem;line-height:1.7}
+.nj-home .nj-services b{font-size:.83rem}
+.nj-home .nj-btn{font-size:.81rem}
+.nj-home .nj-journal__links .nj-btn{font-size:.76rem}
+@media(max-width:700px){
+.nj-home .nj-heading>p{font-size:1rem}
+.nj-home .nj-hero__content>p{font-size:1.03rem}
+.nj-home .nj-stages li p{font-size:.94rem}
+.nj-home .nj-services p{font-size:.96rem}
+}
+
+/* Hero headline: confident without excessive visual weight. */
+.nj-home .nj-hero h1{font-weight:700!important;font-size:clamp(2.8rem,4.45vw,4.9rem);line-height:1.11;letter-spacing:-.035em;max-width:750px}
+@media(max-width:700px){.nj-home .nj-hero h1{font-size:clamp(2.35rem,9vw,3.85rem);line-height:1.12}}
+
+/* Research vessel hero: replaces the main website's shipyard photography.
+   Photograph: NOAA Ocean Exploration, R/V Laurentian (Mike Loescher). */
+.nj-home .nj-hero__image{
+  background-image:linear-gradient(90deg,rgba(3,24,53,.92) 0%,rgba(3,28,62,.78) 30%,rgba(3,28,62,.35) 59%,rgba(3,28,62,.07) 100%),url("https://oceanexplorer.noaa.gov/wp-content/uploads/2025/12/laurentian.jpg");
+  background-position:center,64% 53%;
+  background-size:cover;
+  background-repeat:no-repeat;
+}
+@media(max-width:700px){
+  .nj-home .nj-hero__image{
+    background-image:linear-gradient(90deg,rgba(3,24,53,.88),rgba(3,28,62,.55)),url("https://oceanexplorer.noaa.gov/wp-content/uploads/2025/12/laurentian.jpg");
+    background-position:center,61% center;
+  }
+}
+
+/* Reduced photo tint: maintain readability while showing natural ocean blues. */
+.nj-home .nj-hero__image {
+  background-image:linear-gradient(90deg,rgba(3,24,53,.52) 0%,rgba(3,28,62,.34) 30%,rgba(3,28,62,.12) 58%,rgba(3,28,62,.03) 100%),url("https://oceanexplorer.noaa.gov/wp-content/uploads/2025/12/laurentian.jpg");
+  background-position:center,64% 53%;
+  background-size:cover;
+}
+@media(max-width:700px){
+  .nj-home .nj-hero__image{
+    background-image:linear-gradient(90deg,rgba(3,24,53,.58),rgba(3,28,62,.22)),url("https://oceanexplorer.noaa.gov/wp-content/uploads/2025/12/laurentian.jpg");
+    background-position:center,61% center;
+  }
+}
+
+/* Alternating editorial-stage palettes: soft, expressive, and highly legible. */
+.nj-home .nj-stages li{border-radius:10px!important;box-shadow:0 7px 20px rgba(7,36,72,.045);transition:transform .2s ease,box-shadow .2s ease}
+.nj-home .nj-stages li:hover{transform:translateY(-5px);box-shadow:0 14px 30px rgba(7,36,72,.12)}
+.nj-home .nj-stages li:nth-child(5n+1){background:#eaf2fb;border-color:#cbdff1!important}
+.nj-home .nj-stages li:nth-child(5n+2){background:#e9f6f3;border-color:#c9e7dc!important}
+.nj-home .nj-stages li:nth-child(5n+3){background:#fff3e8;border-color:#f5dfc9!important}
+.nj-home .nj-stages li:nth-child(5n+4){background:#f1effb;border-color:#ddd8f3!important}
+.nj-home .nj-stages li:nth-child(5n+5){background:#fff0e9;border-color:#f2d5c7!important}
+.nj-home .nj-stages li:nth-child(5n+1)>span{background:#d8e8fa;color:#174879;border-color:#b5d1ed}
+.nj-home .nj-stages li:nth-child(5n+2)>span{background:#d3eee5;color:#176b59;border-color:#b0dccc}
+.nj-home .nj-stages li:nth-child(5n+3)>span{background:#ffe5c9;color:#a85a1d;border-color:#f1cfaa}
+.nj-home .nj-stages li:nth-child(5n+4)>span{background:#e2def9;color:#55449a;border-color:#cbc3ef}
+.nj-home .nj-stages li:nth-child(5n+5)>span{background:#ffddcd;color:#bc481c;border-color:#f3bfa6}
+.nj-home .nj-stages li strong{color:#092b55}
+.nj-home .nj-stages li p{color:#3c526c}
+
+/* NIMENA Conference 2026: event-first, without overwhelming the journal hero. */
+.nj-event{background:#f3f8fc;border-bottom:1px solid #dce8f2;position:relative;overflow:hidden}
+.nj-event__layout{display:grid;grid-template-columns:104px minmax(0,1fr) 212px;align-items:stretch;gap:26px;padding-block:29px}
+.nj-event__date{align-self:start;display:flex;flex-direction:column;align-items:center;background:#fff;border:1px solid #d7e3ee;border-top:4px solid #f76520;border-radius:4px;padding:15px 5px;color:#072957;box-shadow:0 10px 23px rgba(8,41,87,.055)}
+.nj-event__date strong{font-size:2.8rem;line-height:1;font-weight:800}
+.nj-event__date span{font-size:.98rem;font-weight:800;letter-spacing:.12em;margin-top:4px}
+.nj-event__date small{font-size:.77rem;color:#687f96}
+.nj-event__body{padding:0 0 3px;min-width:0}
+.nj-event__topline{display:flex;align-items:center;flex-wrap:wrap;gap:11px;color:#536c85;font-size:.73rem;font-weight:700;letter-spacing:.03em}
+.nj-event__live{display:inline-flex;align-items:center;gap:7px;color:#bd521c;letter-spacing:.09em;text-transform:uppercase}
+.nj-event__live span{width:7px;height:7px;background:#fa6b29;border-radius:50%;box-shadow:0 0 0 4px #ffe9dd}
+.nj-home .nj-event h2{font-size:clamp(1.6rem,2.45vw,2.55rem);font-weight:800!important;line-height:1.15;margin:12px 0 6px}
+.nj-event__subtitle{color:#31516f;font-size:1.01rem;font-weight:500;line-height:1.55;margin:0 0 15px;max-width:680px}
+.nj-event__meta{display:flex;flex-wrap:wrap;gap:10px 22px;margin-bottom:20px;color:#24486b}
+.nj-event__meta span{display:inline-flex;align-items:center;gap:7px;font-size:.79rem;font-weight:600;line-height:1.4}
+.nj-event__meta svg{width:17px;height:17px;color:#df5c22;flex:none}
+.nj-event__deadline{color:#b74b1e!important}
+.nj-event__actions{display:flex;align-items:center;flex-wrap:wrap;gap:14px 23px}
+.nj-event__actions .nj-btn{min-height:42px;font-size:.74rem}
+.nj-event__textlink{font-size:.79rem;font-weight:700;color:#072957;text-decoration:underline!important;text-underline-offset:3px}
+.nj-event__aside{display:flex;justify-content:center;flex-direction:column;gap:13px;padding:21px 22px;color:#fff;background:#082957;border-radius:3px;position:relative;overflow:hidden}
+.nj-event__aside>span{font-size:.69rem;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:#d7e6f4}
+.nj-event__aside strong{font-size:1.35rem;line-height:1.18;letter-spacing:.025em}
+.nj-event__waves{font-size:3rem;letter-spacing:-.2em;color:#4bb5d8;opacity:.65;line-height:.5;position:absolute;bottom:14px;right:32px;transform:rotate(-11deg)}
+.nj-conference{background:#fff!important;border-bottom:1px solid #e6edf3}
+.nj-conference__tracks{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px}
+.nj-conference__track{padding:23px 20px;border:1px solid #dce7ef;border-top:3px solid #2a719c;background:#f5f9fc;border-radius:3px}
+.nj-conference__track:nth-child(2){background:#edf7f4;border-top-color:#2b8c7d}
+.nj-conference__track:nth-child(3){background:#fff6ef;border-top-color:#e66c31}
+.nj-conference__track:nth-child(4){background:#f3f2fb;border-top-color:#6b6daa}
+.nj-conference__track>span{font-size:.77rem;letter-spacing:.1em;font-weight:800;color:#b34a1a}
+.nj-home .nj-conference__track h3{font-size:1.13rem;letter-spacing:-.02em;line-height:1.25;margin:18px 0 10px;font-weight:800!important}
+.nj-conference__track p{font-size:.9rem;line-height:1.65;color:#3d536d;margin:0}
+.nj-conference__bottom{display:flex;align-items:center;justify-content:space-between;gap:25px;padding:25px 0 15px;border-bottom:1px solid #dce5ee}
+.nj-conference__bottom>div:first-child{display:grid;gap:5px}
+.nj-conference__bottom strong{font-size:1rem}
+.nj-conference__bottom span{font-size:.85rem;color:#4b6179}
+.nj-conference__bottom>div:last-child{display:flex;flex-wrap:wrap;align-items:center;gap:15px}
+.nj-conference__guidance{color:#082957;font-size:.83rem;font-weight:700}
+.nj-conference__note{font-size:.79rem;line-height:1.6;color:#677a8c;max-width:920px;margin:18px 0 0}
+@media(max-width:1050px){.nj-event__layout{grid-template-columns:85px minmax(0,1fr)}.nj-event__aside{display:none}.nj-conference__tracks{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:700px){.nj-event__layout{grid-template-columns:1fr;gap:12px;padding-block:24px}.nj-event__date{flex-direction:row;justify-content:flex-start;align-items:baseline;gap:8px;width:max-content;padding:9px 14px;border-top-width:3px}.nj-event__date strong{font-size:1.6rem}.nj-event__date span{font-size:.82rem}.nj-home .nj-event h2{font-size:1.7rem}.nj-event__subtitle{font-size:.96rem}.nj-event__meta{gap:9px}.nj-event__meta span{width:100%;font-size:.83rem}.nj-event__actions{align-items:stretch}.nj-event__actions .nj-btn{width:100%}.nj-conference__tracks{grid-template-columns:1fr}.nj-conference__bottom{align-items:flex-start;flex-direction:column}.nj-conference__bottom>div:last-child{width:100%}}
+
+/* Conference promotion beneath the hero — authentic official flyer. */
+.nj-home .nj-event__layout{grid-template-columns:104px minmax(0,1fr) 190px;align-items:center}
+.nj-home .nj-event__flyer{display:flex;flex-direction:column;align-items:center;gap:8px;align-self:center;color:#092957;font-size:.72rem;font-weight:800;text-transform:uppercase;letter-spacing:.045em}
+.nj-home .nj-event__flyer img{width:145px;height:205px;object-fit:contain;background:#fff;border:1px solid #d5e1eb;box-shadow:0 8px 24px rgba(10,40,80,.15)}
+.nj-home .nj-event__flyer:hover span{text-decoration:underline}
+@media(max-width:1050px){.nj-home .nj-event__layout{grid-template-columns:85px minmax(0,1fr) 150px}.nj-home .nj-event__flyer img{width:125px;height:177px}}
+@media(max-width:700px){.nj-home .nj-event__layout{grid-template-columns:1fr}.nj-home .nj-event__flyer{justify-self:start;align-items:flex-start;margin-top:10px}.nj-home .nj-event__flyer img{width:125px;height:auto}}

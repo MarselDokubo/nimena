@@ -1,0 +1,45 @@
+
+begin;
+do $test$
+declare u uuid:=gen_random_uuid(); v uuid:=gen_random_uuid(); c uuid:=gen_random_uuid(); e uuid:=gen_random_uuid(); l uuid:=gen_random_uuid(); f uuid:=gen_random_uuid(); i uuid; fp record; t jsonb; r text; r2 text; j record; d date:=nimena_v3_config.renewal_cycle((now() at time zone 'Africa/Lagos')::date); em text:='fixture-'||u||'@example.invalid'; a bigint; 
+begin
+ if nimena_v3_config.renewal_cycle('2027-06-30')<>'2026-07-01' or nimena_v3_config.renewal_cycle('2027-07-01')<>'2027-07-01' then raise exception 'Calendar boundary';end if;
+ if (select count(*) from pg_class k join pg_namespace n on n.oid=k.relnamespace where n.nspname='nimena_v3_config' and k.relname in ('renewal_test_invoices','renewal_test_attempts','renewal_test_reminders','renewal_test_mail') and k.relrowsecurity)<>4 then raise exception 'RLS';end if;
+ if has_function_privilege('anon','public.v3_renewal_test_workspace(text,uuid,text)','execute') or has_function_privilege('authenticated','public.v3_renewal_test_record(text,text,bigint,text,text,text,text,timestamptz)','execute') or has_function_privilege('authenticated','public.v3_claim_renewal_test_mail()','execute') or has_function_privilege('authenticated','public.v3_finish_renewal_test_mail(uuid,uuid,text,text)','execute') then raise exception 'RPC grants';end if;
+ if has_table_privilege('authenticated','nimena_v3_config.renewal_test_invoices','select') or has_table_privilege('authenticated','nimena_v3_config.renewal_test_mail','select') then raise exception 'Table grants';end if;
+ insert into auth.users(id,email,email_confirmed_at,created_at,updated_at) values(u,em,now(),now(),now()),(v,'fixture-'||v||'@example.invalid',now(),now(),now());
+ update public.user_roles set revoked_at=now() where user_id in (u,v);
+ insert into nimena_v3_config.actors values(u,'applicant',true),(v,'applicant',true);
+ select p.rule_version,p.grade,p.form_code,p.form_version,q.route_code into strict fp from nimena_v3_config.form_profiles p join nimena_v3_config.route_profiles q on q.rule_version=p.rule_version and q.grade=p.grade where p.grade='graduate' limit 1;
+ insert into nimena_v3_config.intake_cases(id,owner_id,rule_version,grade,route_code,form_code,form_version) values(c,u,fp.rule_version,fp.grade,fp.route_code,fp.form_code,fp.form_version);
+ insert into nimena_v3_config.intake_snapshots(case_id,revision,content) values(c,1,'{}');
+ insert into nimena_v3_config.institutional_events(id,case_id,case_revision,seq,actor_id,office,action,from_stage,to_stage,record) values(e,c,1,1,u,'council','fixture','fixture','fixture','{}');
+ insert into nimena_v3_config.final_lists(id,case_id,case_revision,council_event,content,locked_by) values(l,c,1,e,'{}',u);
+ insert into nimena_v3_config.test_finance_reconciliations(id,case_id,case_revision,list_id,actor_id,payments,authority_reference,reason) values(f,c,1,l,u,'{}','rollback fixture','rollback fixture');
+ insert into nimena_v3_config.test_register(case_id,case_revision,user_id,membership_number,name,grade,effective_date,list_id,finance_id,activated_by,conditions) values(c,1,u,'FIXTURE-'||u,'Rollback fixture','graduate',(d-interval '1 year')::date,l,f,u,'{}');
+ if nimena_v3_config.generate_renewal_tests((d-interval '1 year')::date,u)<>0 then raise exception 'Admission-year billing';end if;
+ if nimena_v3_config.generate_renewal_tests(d,u)<>1 or nimena_v3_config.generate_renewal_tests(d,u)<>0 then raise exception 'Invoice idempotency';end if;
+ select id,amount_minor into strict i,a from nimena_v3_config.renewal_test_invoices where user_id=u;
+ if a<>1000000 then raise exception 'Tariff';end if;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',v,'role','authenticated','aal','aal1')::text,true);
+ if public.v3_renewal_test_workspace('reserve',i,null) is not null or public.v3_renewal_test_workspace('finance_list',null,null) is not null then raise exception 'Access control';end if;
+ perform set_config('request.jwt.claims',jsonb_build_object('sub',u,'role','authenticated','aal','aal1')::text,true);
+ t:=public.v3_renewal_test_workspace('reserve',i,null);r:=t->>'reference';
+ if r is null or (t->>'fresh')::boolean is distinct from true or public.v3_renewal_test_workspace('reserve',i,null)->>'reference' is distinct from r then raise exception 'Checkout idempotency';end if;
+ if public.v3_renewal_test_finish(r,'https://example.invalid') or not public.v3_renewal_test_finish(r,'https://checkout.paystack.com/fixture') then raise exception 'Checkout URL';end if;
+ if public.v3_renewal_test_record(r,'100001',a+1,'NGN','test','success',em,now()) or public.v3_renewal_test_record(r,'100001',a,'NGN','live','success',em,now()) or public.v3_renewal_test_record(r,'100001',a,'NGN','test','success','wrong@example.invalid',now()) then raise exception 'Invalid settlement';end if;
+ insert into nimena_v3_config.renewal_test_reminders(invoice_id,milestone) values(i,0);
+ perform nimena_v3_config.queue_renewal_test_mail();perform nimena_v3_config.queue_renewal_test_mail();
+ if (select count(*) from nimena_v3_config.renewal_test_mail where invoice_id=i and kind='invoice')<>1 then raise exception 'Invoice email dedupe';end if;
+ if not public.v3_renewal_test_record(r,'100001',a,'NGN','test','failed',em,null) then raise exception 'Failed checkout';end if;
+ r2:=public.v3_renewal_test_workspace('reserve',i,null)->>'reference';if r2 is null or r2=r then raise exception 'Retry';end if;
+ if not public.v3_renewal_test_record(r2,'100002',a,'NGN','test','success',em,now()) or not public.v3_renewal_test_record(r2,'100002',a,'NGN','test','success',em,now()) then raise exception 'Settlement';end if;
+ if (select count(*) from nimena_v3_config.renewal_test_mail where invoice_id=i and kind='payment_verified')<>1 or exists(select 1 from nimena_v3_config.renewal_test_mail where invoice_id=i and kind='invoice' and state<>'cancelled') then raise exception 'Payment mail and cancellation';end if;
+ if public.v3_renewal_test_workspace('receipt',null,r2)->>'receipt' is distinct from 'R-'||r2 then raise exception 'Receipt';end if;
+ select * into j from jsonb_to_recordset(public.v3_claim_renewal_test_mail()) as x(id uuid,lease uuid,invoice_id uuid,kind text) where invoice_id=i and kind='payment_verified';
+ if j.id is null then raise exception 'Mail claim';end if;
+ if public.v3_finish_renewal_test_mail(j.id,gen_random_uuid(),'fixture','') or not public.v3_finish_renewal_test_mail(j.id,j.lease,'fixture-provider',null) then raise exception 'Mail lease';end if;
+ if not public.v3_renewal_test_record(r2,'100002',a,'NGN','test','reversed',em,now()) or public.v3_renewal_test_workspace('receipt',null,r2) is not null or public.v3_renewal_test_record(r2,'100002',a,'NGN','test','success',em,now()) then raise exception 'Reversal';end if;
+end $test$;
+select 'PASS: rollback-only renewal regression' as result;
+rollback;
